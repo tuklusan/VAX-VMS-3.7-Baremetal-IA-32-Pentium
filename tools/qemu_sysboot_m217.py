@@ -7,6 +7,7 @@ the still-incomplete INIT boundary. Login/DCL are not claimed.
 import os
 from pathlib import Path
 import select
+import struct
 import shutil
 import subprocess
 import sys
@@ -15,10 +16,42 @@ from datetime import datetime, timezone
 from checkpoint_serial_logs import capture
 ROOT=Path(__file__).resolve().parents[1]
 
+def add_sysinit_alias_fixture(path):
+    # This test disk already contains SYS.EXE at FID 11 in SYSEXE VBN 1.
+    # Alias that valid FH2 under the three names to exercise lookup success.
+    with path.open('r+b') as image:
+        image.seek(30*512)
+        block=bytearray(image.read(512))
+        if len(block)!=512:
+            raise ValueError('short SYSEXE directory block')
+        offset=0
+        while offset+2<=len(block):
+            size=struct.unpack_from('<H',block,offset)[0]
+            if size==0xffff:
+                break
+            if size<12 or offset+size+2>len(block):
+                raise ValueError('malformed SYSEXE directory block')
+            offset+=size+2
+        else:
+            raise ValueError('missing SYSEXE directory terminator')
+        for name in (b'PAGEFILE.SYS',b'SWAPFILE.SYS',b'RMS.EXE'):
+            aligned=(len(name)+1)&~1
+            size=4+aligned+8
+            if offset+size+4>len(block):
+                raise ValueError('insufficient SYSEXE directory space')
+            struct.pack_into('<HHBB',block,offset,size,1,0,len(name))
+            block[offset+6:offset+6+len(name)]=name
+            struct.pack_into('<HHHH',block,offset+6+aligned,1,11,11,0)
+            offset+=size+2
+        struct.pack_into('<H',block,offset,0xffff)
+        image.seek(30*512)
+        image.write(block)
+
 def main():
     params_fixture=(len(sys.argv)==2 and sys.argv[1]=='--params-fixture')
-    if len(sys.argv)>1 and not params_fixture:
-        print('usage: qemu_sysboot_m217.py [--params-fixture]',file=sys.stderr)
+    sysinit_fixture=(len(sys.argv)==2 and sys.argv[1]=='--sysinit-fixture')
+    if len(sys.argv)>1 and not (params_fixture or sysinit_fixture):
+        print('usage: qemu_sysboot_m217.py [--params-fixture|--sysinit-fixture]',file=sys.stderr)
         return 2
     scratch_disk=ROOT/'build/portdisk-m217.img'
     shutil.copyfile(ROOT/'portdisk.img',scratch_disk)
@@ -35,6 +68,8 @@ def main():
         if result.returncode:
             scratch_disk.unlink(missing_ok=True)
             return result.returncode
+    if sysinit_fixture:
+        add_sysinit_alias_fixture(scratch_disk)
     machine=shutil.which('qemu-system-i386') or shutil.which('qemu-system-x86_64')
     if not machine:
         scratch_disk.unlink(missing_ok=True)
@@ -122,6 +157,10 @@ def main():
         b'INIT: bound source NULL/SWAPPER/SYSINIT PHDs to native IA-32 frames and process page tables.',
         b'SYSINIT: native scheduled context created and verified SYS$SYSTEM, SYS$SHARE and SYS$MESSAGE.',
         b'SYSINIT: SIP_SETTIME set the resident VMS clock from the IA-32 RTC.',
+        b'SYSINIT: PAGEFILE.SYS bootstrap lookup '+(b'found.' if sysinit_fixture else b'missing.'),
+        b'SYSINIT: SWAPFILE.SYS bootstrap lookup '+(b'found.' if sysinit_fixture else b'missing.'),
+        b'SYSINIT: RMS.EXE bootstrap lookup '+(b'found.' if sysinit_fixture else b'missing.'),
+        b'SYSINIT: bootstrap file lookups completed; file initialization pending.',
         b'SCH$WAITK blocked the active process; SCH$SCHED selected NULL.']
     interleaved=[
         b'SWAPPER: scheduled native context resolved SYS$DISK and SYS$SYSDEVICE.']
@@ -180,6 +219,8 @@ def main():
         b'SYSINIT: source SYSTEM logical creation failed.',
         b'SYSINIT: source logical translation verification failed.',
         b'SYSINIT: SIP_SETTIME could not read valid IA-32 RTC time.',
+        b'SYSINIT: bootstrap directory exceeds lookup support.',
+        b'SYSINIT: bootstrap file lookup failed during disk access.',
         b'INIT: marked QEMU ATA PIO write/readback/restore regression failed.',
         b'INIT: asynchronous ATA scratch write failed.',
         b'INIT: asynchronous ATA write readback failed.',
