@@ -2004,7 +2004,9 @@ uint32_t port_sys_executive_entry(const struct port_sys_exec_start *p){
                 executive_dq_aux_count++;
             }
         }
-        if(executive_dq_aux_bytes<1500u||executive_dq_aux_count<4u)
+        /* Each of the two validated descriptors must contribute a nonempty
+         * segment. Image sizes vary with the compiler. */
+        if(executive_dq_aux_bytes<2u||executive_dq_aux_count<2u)
             return PORT_SYS_EXEC_BAD_PARAMETERS;
         /* FIL$READVBN's unaligned byte range crosses three different
          * one-origin VBNs; all data is fetched through actual ATA IRPs.

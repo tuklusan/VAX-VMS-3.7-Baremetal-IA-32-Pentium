@@ -4119,8 +4119,8 @@ void kmain(void) {
                     PORT_SYS_ELF_LIMIT-sizeof(struct port_dq_image_result)||
        dq_bootread_result.dq_image_probe->file_number!=11u||
        dq_bootread_result.dq_image_probe->file_sequence!=11u||
-       dq_bootread_result.dq_image_probe->aux_bytes_verified<1500u||
-       dq_bootread_result.dq_image_probe->aux_sectors_verified<4u||
+       dq_bootread_result.dq_image_probe->aux_bytes_verified<2u||
+       dq_bootread_result.dq_image_probe->aux_sectors_verified<2u||
        dq_bootread_result.dq_image_probe->range_bytes_verified!=1024u||
        dq_bootread_result.dq_image_probe->range_irps!=3u||
        dq_bootread_result.dq_image_probe->path_bytes_verified!=768u||

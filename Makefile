@@ -976,7 +976,7 @@ $(M144_AUX_OBJS): build/%.o: src/%.c src/vms_dq_aux_images.h | build
 	$(CC) $(CFLAGS) -c $< -o $@
 .PHONY: dqauxcheck
 dqauxcheck: $(M144_AUX_OBJS) portdisk.img build/sysloa386.exe build/iniloa.exe | build
-	$(CC) -std=c11 -O2 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -Isrc $(M144_AUX_SRCS) $(M140_IMAGE_SRCS) $(M139_DIR_SRCS) $(M138_MFD_SRCS) $(M137_INDEX_SRCS) $(M126_DQ_READ_SRCS) $(M125_DQ_SRCS) $(M118_DB_SRCS) src/vms_qio_irp_prepare.c tests/test_dq_aux_host.c -o build/dqauxcheck
+	$(CC) -std=c11 -O2 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -Isrc $(M144_AUX_SRCS) $(M140_IMAGE_SRCS) $(M139_DIR_SRCS) $(M138_MFD_SRCS) $(M137_INDEX_SRCS) $(M126_DQ_READ_SRCS) $(M125_DQ_SRCS) $(M118_DB_SRCS) src/vms_qio_irp_prepare.c src/vms_dq_ioc_write.c tests/test_dq_aux_host.c -o build/dqauxcheck
 	./build/dqauxcheck
 
 
