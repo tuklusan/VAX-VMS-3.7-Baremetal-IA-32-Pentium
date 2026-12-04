@@ -926,27 +926,12 @@ static void executive_sysinit_start(void *argument){
             "SYSINIT: SIP_SETTIME set the resident VMS clock from the IA-32 RTC.");
     static const char *const boot_names[3]={"PAGEFILE.SYS","SWAPFILE.SYS","RMS.EXE"};
     static const size_t boot_name_lengths[3]={12u,12u,7u};
-    /* This bootstrap lookup currently covers one directory VBN. Reject
-     * larger directories rather than reporting a truncated search as missing. */
-    const uint8_t *directories[2]={
-        (const uint8_t *)executive_dq_mfd_sector.words,
-        (const uint8_t *)executive_dq_dir_sysexe_header.words};
-    for(unsigned i=0u;i<2u;i++){
-        const uint32_t eof=((uint32_t)port_dq_index_word(directories[i],28u)<<16)|
-                            port_dq_index_word(directories[i],30u);
-        const uint32_t first_free=port_dq_index_word(directories[i],32u);
-        if(!eof||eof>2u||first_free>=512u||(eof==2u&&first_free)){
-            if(executive_vms_process_message)
-                executive_vms_process_message("SYSINIT: bootstrap directory exceeds lookup support.");
-            for(;;)__asm__ volatile("pause":::"memory");
-        }
-    }
     struct executive_postpub_f11_context disk={&executive_sysinit_disk_settings,0u};
     const struct port_f11_boot_volume volume={
         (const uint8_t *)executive_dq_boot_sector.words,
         (const uint8_t *)executive_dq_index_sector.words,
         (const uint8_t *)executive_dq_mfd_sector.words,
-        executive_postpub_f11_sector,&disk,1u};
+        executive_postpub_f11_sector,&disk,65535u};
     static const char *const found_messages[3]={
         "SYSINIT: PAGEFILE.SYS bootstrap lookup found.",
         "SYSINIT: SWAPFILE.SYS bootstrap lookup found.",
@@ -956,7 +941,7 @@ static void executive_sysinit_start(void *argument){
         "SYSINIT: SWAPFILE.SYS bootstrap lookup missing.",
         "SYSINIT: RMS.EXE bootstrap lookup missing."};
     for(unsigned i=0u;i<3u;i++){
-        executive_sysinit_boot_status[i]=port_f11_boot_open(&volume,
+        executive_sysinit_boot_status[i]=port_f11_boot_open_complete(&volume,
             "SYSEXE.DIR",10u,boot_names[i],boot_name_lengths[i],1u,
             &executive_sysinit_boot_files[i]);
         if(executive_sysinit_boot_status[i]!=PORT_F11_PATH_OK &&

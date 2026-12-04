@@ -996,6 +996,7 @@ M149_BOOTPATH_OBJS=$(patsubst src/%.c,build/%.o,$(M149_BOOTPATH_SRCS))
 $(M149_BOOTPATH_OBJS): build/%.o: src/%.c src/vms_f11_bootpath.h | build
 	$(CC) $(CFLAGS) -c $< -o $@
 .PHONY: f11bootpathcheck
+test: f11bootpathcheck
 f11bootpathcheck: portdisk.img $(M149_BOOTPATH_OBJS) | build
 	$(CC) -std=c11 -O2 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -Isrc $(M149_BOOTPATH_SRCS) $(M146_RANGE_SRCS) $(M140_IMAGE_SRCS) $(M139_DIR_SRCS) $(M138_MFD_SRCS) $(M137_INDEX_SRCS) $(M126_DQ_READ_SRCS) $(M125_DQ_SRCS) $(M118_DB_SRCS) src/vms_dq_ioc_write.c src/vms_qio_irp_prepare.c tests/test_f11_bootpath.c -o build/f11bootpathcheck
 	./build/f11bootpathcheck
@@ -1019,10 +1020,10 @@ $(M152_CHAIN_OBJS): build/%.o: src/%.c src/vms_f11_chain.h | build
 	$(CC) $(CFLAGS) -c $< -o $@
 .PHONY: f11chaincheck f11chainextcheck
 f11chaincheck: portdisk.img $(M152_CHAIN_OBJS) | build
-	$(CC) -std=c11 -O2 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -Isrc $(M152_CHAIN_SRCS) $(M149_BOOTDIR_SRCS) $(M149_BOOTPATH_SRCS) $(M146_RANGE_SRCS) $(M140_IMAGE_SRCS) $(M139_DIR_SRCS) $(M138_MFD_SRCS) $(M137_INDEX_SRCS) $(M126_DQ_READ_SRCS) $(M125_DQ_SRCS) $(M118_DB_SRCS) src/vms_boot_files11.c src/vms_bootio.c src/vms_qio_irp_prepare.c tests/test_f11_chain_host.c -o build/f11chaincheck
+	$(CC) -std=c11 -O2 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -Isrc $(M152_CHAIN_SRCS) $(M149_BOOTDIR_SRCS) $(M149_BOOTPATH_SRCS) $(M146_RANGE_SRCS) $(M140_IMAGE_SRCS) $(M139_DIR_SRCS) $(M138_MFD_SRCS) $(M137_INDEX_SRCS) $(M126_DQ_READ_SRCS) $(M125_DQ_SRCS) $(M118_DB_SRCS) src/vms_boot_files11.c src/vms_bootio.c src/vms_dq_ioc_write.c src/vms_qio_irp_prepare.c tests/test_f11_chain_host.c -o build/f11chaincheck
 	./build/f11chaincheck
 f11chainextcheck: portdisk.img $(M152_CHAIN_OBJS) | build
-	$(CC) -std=c11 -O2 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -Isrc $(M152_CHAIN_SRCS) $(M149_BOOTDIR_SRCS) $(M149_BOOTPATH_SRCS) $(M146_RANGE_SRCS) $(M140_IMAGE_SRCS) $(M139_DIR_SRCS) $(M138_MFD_SRCS) $(M137_INDEX_SRCS) $(M126_DQ_READ_SRCS) $(M125_DQ_SRCS) $(M118_DB_SRCS) src/vms_boot_files11.c src/vms_bootio.c src/vms_qio_irp_prepare.c tests/test_f11_chain_extension.c -o build/f11chainextcheck
+	$(CC) -std=c11 -O2 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -Isrc $(M152_CHAIN_SRCS) $(M149_BOOTDIR_SRCS) $(M149_BOOTPATH_SRCS) $(M146_RANGE_SRCS) $(M140_IMAGE_SRCS) $(M139_DIR_SRCS) $(M138_MFD_SRCS) $(M137_INDEX_SRCS) $(M126_DQ_READ_SRCS) $(M125_DQ_SRCS) $(M118_DB_SRCS) src/vms_boot_files11.c src/vms_bootio.c src/vms_dq_ioc_write.c src/vms_qio_irp_prepare.c tests/test_f11_chain_extension.c -o build/f11chainextcheck
 	./build/f11chainextcheck
 .PHONY: f11chainboundscheck f11chainshortcheck
 f11chainboundscheck: | build

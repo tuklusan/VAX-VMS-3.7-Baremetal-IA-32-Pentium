@@ -1039,7 +1039,7 @@ sysinit_sections = [
     (529,562,None,None,'entry and service description','excluded'),
     (563,577,None,None,'process entry and lockdown are not implemented','missing'),
     (578,628,'src/vms_sys_executive_entry.c','executive_sysinit_start','Scheduled native SYSINIT translates SYS$SYSDEVICE, applies source underscore/TOPSYS rules, creates/verifies the three SYSTEM logicals, reads IA-32 CMOS RTC time, and updates the resident VMS clock; LOCKDOWN and full SETIME solicitation/parameter persistence remain absent','partial'),
-    (629,699,'src/vms_sys_executive_entry.c','executive_sysinit_start','scheduled SYSINIT looks up PAGEFILE.SYS, SWAPFILE.SYS and RMS.EXE through the published DQA0 boot path, retaining statuses and FH2 headers; one-VBN directories only, no source attribute buffers, allocation, channel services or PAGFILDMP handling','partial'),
+    (629,699,'src/vms_sys_executive_entry.c','executive_sysinit_start','scheduled SYSINIT looks up PAGEFILE.SYS, SWAPFILE.SYS and RMS.EXE through the published DQA0 boot path, retaining statuses and FH2 headers; directory VBNs within the primary FH2 retrieval map are searched to EOF, with extended FH2 chains, source attribute buffers, allocation, channel services and PAGFILDMP handling incomplete','partial'),
     (700,1799,None,None,'SYSINIT image mapping, mount, ACP and SYSMSG paths are not implemented','missing'),
     (1800,1905,'src/vms_sys_executive_entry.c','executive_sysinit_start','scheduled SIP_SETTIME reads IA-32 RTC and updates the resident VMS clock; operator prompt/TPWAIT, SYS$SETIME, TODR and persistent SYSPARAM writeback remain absent','partial')
 ]
@@ -1055,7 +1055,7 @@ for first,last,path,symbol,reason,status in sysinit_sections:
                          'pc_symbol':symbol,'pc_line':line,'function':reason})
 result['files'].append({'original_file':'SYSINI/SRC/SYSINIT.MAR',
                        'original_lines':1905,'sections':sections,
-                       'unresolved_integration':'The source name-creation loop and a limited CMOS-backed clock update run in scheduled native SYSINIT. Initial TOPSYS is empty for the root-directory boot volume; record allocation and LOG$LOCKR/public $CRELNM are absent. SIP_SETTIME lacks operator prompting, TPWAIT policy, SYS$SETIME state/timer updates and SYSPARAM persistence. SYSINIT bootstrap lookups retain found or missing results for one-VBN directories, but PAGFILDMP handling, file attribute buffers, image mapping, mount, ACP, SYSMSG and STARTUP remain unimplemented.'})
+                       'unresolved_integration':'The source name-creation loop and a limited CMOS-backed clock update run in scheduled native SYSINIT. Initial TOPSYS is empty for the root-directory boot volume; record allocation and LOG$LOCKR/public $CRELNM are absent. SIP_SETTIME lacks operator prompting, TPWAIT policy, SYS$SETIME state/timer updates and SYSPARAM persistence. SYSINIT bootstrap lookups scan each directory to its EOF through its primary FH2 retrieval map and retain found or missing results. Extended directory header chains, PAGFILDMP handling, file attribute buffers, image mapping, mount, ACP, SYSMSG and STARTUP remain unimplemented.'})
 
 # Original INIT disk creation modules. One full original source file per
 # section group, with source line ranges mapped by actual PC function names.

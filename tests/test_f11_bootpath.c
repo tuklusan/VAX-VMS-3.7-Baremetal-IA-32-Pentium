@@ -117,9 +117,85 @@ static int test_disk(FILE *f){
     CHECK(d.reads>0u);
     return 0;
 }
+static void store16(uint8_t *p,uint16_t value){
+    p[0]=(uint8_t)value;p[1]=(uint8_t)(value>>8);
+}
+static int write_lbn(FILE *f,uint32_t lbn,const uint8_t bytes[512]){
+    return fseek(f,(long)lbn*512L,SEEK_SET)==0&&fwrite(bytes,1,512u,f)==512u;
+}
+/* Move a directory record into its second allocated VBN. */
+static int move_record(FILE *f,uint32_t first_lbn,const char *name){
+    uint8_t first[512],second[512]={0};
+    if(!read_lbn(f,first_lbn,first))return 0;
+    unsigned at=0;
+    while(at+2u<512u){
+        unsigned size=(unsigned)first[at]|((unsigned)first[at+1u]<<8u);
+        if(size==65535u||size<12u||at+size+2u>512u)return 0;
+        unsigned length=first[at+5u];
+        if(length==strlen(name)&&!memcmp(first+at+6u,name,length)){
+            memcpy(second,first+at,size+2u);
+            store16(second+size+2u,65535u);
+            memmove(first+at,first+at+size+2u,512u-at-size-2u);
+            return write_lbn(f,first_lbn,first)&&write_lbn(f,first_lbn+1u,second);
+        }
+        at+=size+2u;
+    }
+    return 0;
+}
+static int extend_directory(FILE *f,uint32_t header_lbn,uint32_t fid){
+    uint8_t header[512];
+    if(!read_lbn(f,header_lbn,header)||
+       ((unsigned)header[8]|((unsigned)header[9]<<8u))!=fid)return 0;
+    store16(header+28u,0u);store16(header+30u,3u);store16(header+32u,0u);
+    uint16_t sum=0u;
+    for(unsigned i=0;i<510u;i+=2u)
+        sum=(uint16_t)(sum+(uint16_t)(header[i]|((uint16_t)header[i+1u]<<8u)));
+    store16(header+510u,sum);
+    return write_lbn(f,header_lbn,header);
+}
+static int test_multivbn(FILE *source){
+    FILE *f=tmpfile();CHECK(f);
+    CHECK(fseek(source,0,SEEK_SET)==0);
+    uint8_t bytes[4096];size_t n;
+    while((n=fread(bytes,1,sizeof bytes,source))!=0u)CHECK(fwrite(bytes,1,n,f)==n);
+    CHECK(!ferror(source));
+    CHECK(move_record(f,27u,"SYSEXE.DIR"));
+    CHECK(move_record(f,30u,"SYS.EXE"));
+    CHECK(extend_directory(f,16u,4u));
+    CHECK(extend_directory(f,22u,10u));
+    CHECK(fflush(f)==0);
+    uint8_t home[512],index[512],mfd[512];
+    CHECK(read_lbn(f,1u,home));CHECK(read_lbn(f,13u,index));CHECK(read_lbn(f,16u,mfd));
+    struct disk d={f,0u,UINT32_MAX,UINT32_MAX};
+    struct port_f11_boot_volume v={home,index,mfd,disk_read,&d,65535u};
+    struct port_f11_boot_file out;poison(&out);
+    CHECK(port_f11_boot_open_complete(&v,"SYSEXE.DIR",10u,"SYS.EXE",7u,1u,&out)==PORT_F11_PATH_OK);
+    CHECK(out.directory_vbn==2u&&out.file_vbn==2u&&out.file.number==11u);
+    poison(&out);
+    CHECK(port_f11_boot_open_complete(&v,"SYSEXE.DIR",10u,"MISSING.EXE",11u,1u,&out)==PORT_F11_PATH_MISSING);
+    CHECK(poisoned(&out));
+    v.max_directory_vbn=1u;
+    CHECK(port_f11_boot_open_complete(&v,"SYSEXE.DIR",10u,"SYS.EXE",7u,1u,&out)==PORT_F11_PATH_MAP);
+    CHECK(poisoned(&out));
+    v.max_directory_vbn=65535u;d.fail_lbn=28u;
+    CHECK(port_f11_boot_open_complete(&v,"SYSEXE.DIR",10u,"SYS.EXE",7u,1u,&out)==PORT_F11_PATH_MAP);
+    CHECK(poisoned(&out));
+    d.fail_lbn=UINT32_MAX;
+    uint8_t bad_eof[512];memcpy(bad_eof,mfd,sizeof bad_eof);
+    store16(bad_eof+28u,0u);store16(bad_eof+30u,0u);
+    uint16_t checksum=0u;
+    for(unsigned i=0;i<510u;i+=2u)
+        checksum=(uint16_t)(checksum+(uint16_t)(bad_eof[i]|((uint16_t)bad_eof[i+1u]<<8u)));
+    store16(bad_eof+510u,checksum);v.mfd=bad_eof;
+    CHECK(port_f11_boot_open_complete(&v,"SYSEXE.DIR",10u,"SYS.EXE",7u,1u,&out)==PORT_F11_PATH_HEADER);
+    CHECK(poisoned(&out));
+    CHECK(fclose(f)==0);
+    return 0;
+}
 int main(void){
     FILE *f=fopen("portdisk.img","rb");CHECK(f);
     CHECK(test_disk(f)==0);
+    CHECK(test_multivbn(f)==0);
     CHECK(!fclose(f));
     puts("FIL$FINDFILID/FIL$RDCHKFILHDR/FIL$READVBN native open + real 3-file access PASS");
     return 0;

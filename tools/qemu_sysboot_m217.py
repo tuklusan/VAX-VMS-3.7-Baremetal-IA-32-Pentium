@@ -16,14 +16,34 @@ from datetime import datetime, timezone
 from checkpoint_serial_logs import capture
 ROOT=Path(__file__).resolve().parents[1]
 
-def add_sysinit_alias_fixture(path):
+def add_sysinit_alias_fixture(path,multivbn=False):
     # This test disk already contains SYS.EXE at FID 11 in SYSEXE VBN 1.
     # Alias that valid FH2 under the three names to exercise lookup success.
     with path.open('r+b') as image:
-        image.seek(30*512)
-        block=bytearray(image.read(512))
-        if len(block)!=512:
-            raise ValueError('short SYSEXE directory block')
+        if multivbn:
+            image.seek(30*512)
+            primary=image.read(512)
+            if len(primary)!=512 or any(name in primary for name in
+                    (b'PAGEFILE.SYS',b'SWAPFILE.SYS',b'RMS.EXE')):
+                raise ValueError('SYSEXE first VBN already contains a test name')
+            image.seek(22*512)
+            header=bytearray(image.read(512))
+            if (len(header)!=512 or struct.unpack_from('<H',header,8)[0]!=10 or
+                header[130:134]!=bytes((2,64,30,0))):
+                raise ValueError('unexpected SYSEXE FH2 mapping')
+            struct.pack_into('<HHH',header,28,0,3,0)
+            struct.pack_into('<H',header,510,sum(struct.unpack_from('<255H',header))&0xffff)
+            image.seek(22*512)
+            image.write(header)
+            block=bytearray(512)
+            struct.pack_into('<H',block,0,0xffff)
+            block_lbn=31
+        else:
+            block_lbn=30
+            image.seek(block_lbn*512)
+            block=bytearray(image.read(512))
+            if len(block)!=512:
+                raise ValueError('short SYSEXE directory block')
         offset=0
         while offset+2<=len(block):
             size=struct.unpack_from('<H',block,offset)[0]
@@ -44,14 +64,15 @@ def add_sysinit_alias_fixture(path):
             struct.pack_into('<HHHH',block,offset+6+aligned,1,11,11,0)
             offset+=size+2
         struct.pack_into('<H',block,offset,0xffff)
-        image.seek(30*512)
+        image.seek(block_lbn*512)
         image.write(block)
 
 def main():
     params_fixture=(len(sys.argv)==2 and sys.argv[1]=='--params-fixture')
-    sysinit_fixture=(len(sys.argv)==2 and sys.argv[1]=='--sysinit-fixture')
+    sysinit_fixture=(len(sys.argv)==2 and sys.argv[1] in ('--sysinit-fixture','--sysinit-multivbn-fixture'))
+    multivbn_fixture=(len(sys.argv)==2 and sys.argv[1]=='--sysinit-multivbn-fixture')
     if len(sys.argv)>1 and not (params_fixture or sysinit_fixture):
-        print('usage: qemu_sysboot_m217.py [--params-fixture|--sysinit-fixture]',file=sys.stderr)
+        print('usage: qemu_sysboot_m217.py [--params-fixture|--sysinit-fixture|--sysinit-multivbn-fixture]',file=sys.stderr)
         return 2
     scratch_disk=ROOT/'build/portdisk-m217.img'
     shutil.copyfile(ROOT/'portdisk.img',scratch_disk)
@@ -69,7 +90,7 @@ def main():
             scratch_disk.unlink(missing_ok=True)
             return result.returncode
     if sysinit_fixture:
-        add_sysinit_alias_fixture(scratch_disk)
+        add_sysinit_alias_fixture(scratch_disk,multivbn_fixture)
     machine=shutil.which('qemu-system-i386') or shutil.which('qemu-system-x86_64')
     if not machine:
         scratch_disk.unlink(missing_ok=True)
@@ -219,7 +240,6 @@ def main():
         b'SYSINIT: source SYSTEM logical creation failed.',
         b'SYSINIT: source logical translation verification failed.',
         b'SYSINIT: SIP_SETTIME could not read valid IA-32 RTC time.',
-        b'SYSINIT: bootstrap directory exceeds lookup support.',
         b'SYSINIT: bootstrap file lookup failed during disk access.',
         b'INIT: marked QEMU ATA PIO write/readback/restore regression failed.',
         b'INIT: asynchronous ATA scratch write failed.',

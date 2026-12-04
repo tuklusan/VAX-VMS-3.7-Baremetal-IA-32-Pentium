@@ -4016,7 +4016,7 @@
           "pc_file": "src/vms_sys_executive_entry.c",
           "pc_symbol": "executive_sysinit_start",
           "pc_line": 857,
-          "function": "scheduled SYSINIT looks up PAGEFILE.SYS, SWAPFILE.SYS and RMS.EXE through the published DQA0 boot path, retaining statuses and FH2 headers; one-VBN directories only, no source attribute buffers, allocation, channel services or PAGFILDMP handling"
+          "function": "scheduled SYSINIT looks up PAGEFILE.SYS, SWAPFILE.SYS and RMS.EXE through the published DQA0 boot path, retaining statuses and FH2 headers; directory VBNs within the primary FH2 retrieval map are searched to EOF, with extended FH2 chains, source attribute buffers, allocation, channel services and PAGFILDMP handling incomplete"
         },
         {
           "original_lines": [
@@ -4038,7 +4038,7 @@
           "function": "scheduled SIP_SETTIME reads IA-32 RTC and updates the resident VMS clock; operator prompt/TPWAIT, SYS$SETIME, TODR and persistent SYSPARAM writeback remain absent"
         }
       ],
-      "unresolved_integration": "The source name-creation loop and a limited CMOS-backed clock update run in scheduled native SYSINIT. Initial TOPSYS is empty for the root-directory boot volume; record allocation and LOG$LOCKR/public $CRELNM are absent. SIP_SETTIME lacks operator prompting, TPWAIT policy, SYS$SETIME state/timer updates and SYSPARAM persistence. SYSINIT bootstrap lookups retain found or missing results for one-VBN directories, but PAGFILDMP handling, file attribute buffers, image mapping, mount, ACP, SYSMSG and STARTUP remain unimplemented."
+      "unresolved_integration": "The source name-creation loop and a limited CMOS-backed clock update run in scheduled native SYSINIT. Initial TOPSYS is empty for the root-directory boot volume; record allocation and LOG$LOCKR/public $CRELNM are absent. SIP_SETTIME lacks operator prompting, TPWAIT policy, SYS$SETIME state/timer updates and SYSPARAM persistence. SYSINIT bootstrap lookups scan each directory to its EOF through its primary FH2 retrieval map and retain found or missing results. Extended directory header chains, PAGFILDMP handling, file attribute buffers, image mapping, mount, ACP, SYSMSG and STARTUP remain unimplemented."
     },
     {
       "original_file": "INIT/SRC/INIMFD.B32",
@@ -10816,7 +10816,7 @@
           "status": "partial",
           "pc_file": "src/vms_sys_executive_entry.c",
           "pc_symbol": "port_exe_initialize_lookaside",
-          "pc_line": 985,
+          "pc_line": 970,
           "function": "SYSBOOT-carved PAGEDYN interval is initialized as a contiguous resident free pool in SYS.EXE BSS; native PFN/SPT mapping and pool-page residency accounting remain incomplete"
         },
         {
@@ -11145,7 +11145,7 @@
           "status": "partial",
           "pc_file": "src/vms_sys_executive_entry.c",
           "pc_symbol": "port_sys_executive_entry",
-          "pc_line": 1100,
+          "pc_line": 1085,
           "function": "Allocate source-sized 128-byte NULL and 640-byte SWAPPER kernel stacks plus separate native P0/P1 tables and PHDs in NPAGEDYN; process tables are currently flat supervisor identity maps, not VAX P0/P1 translations"
         },
         {
