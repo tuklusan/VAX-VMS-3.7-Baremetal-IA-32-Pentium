@@ -2820,7 +2820,7 @@ No source, binary image, secret, or new dependency was committed. Acceptance rem
 
 ## Local toolchain and BLISS investigation — 4 December 2026
 
-The GCC 16 clean build initially failed its guest DQ boot check because two auxiliary images totaled less than a hard-coded 1,500 bytes. Their ELF descriptors and every file-backed sector were already validated and compared to resident memory. Updated the two boot checks to require at least two bytes and two sectors across the two nonempty validated images. Also added the missing `src/vms_dq_ioc_write.c` link input to `dqauxcheck`. These changes are uncommitted.
+The GCC 16 clean build initially failed its guest DQ boot check because two auxiliary images totaled less than a hard-coded 1,500 bytes. Their ELF descriptors and every file-backed sector were already validated and compared to resident memory. Updated the two boot checks to require at least two bytes and two sectors across the two nonempty validated images. Also added the missing `src/vms_dq_ioc_write.c` link input to `dqauxcheck`. Implementation commit `e28ac62`.
 
 An isolated clean macOS ARM64 build with i686-elf GCC 16 and binutils passed `make all` using a temporary compiler wrapper, with `-Wunterminated-string-initialization` downgraded for the existing 16-byte hexadecimal table. `dqauxcheck` passed under native clang and UBSan after the link input correction. The rebuilt image passed `qemu_sysboot_m217.py`; an additional explicit `-machine pc -cpu pentium2 -vga std` QEMU run reached the SYSINIT HIB-to-NULL boundary. These runs do not establish full scheduler or system completion. `sysexecentrycheck` could not compile with ARM64 clang because its host build contains x86 assembly; the full host suite remains unverified here.
 
