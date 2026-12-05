@@ -56,10 +56,10 @@ uint32_t port_sysmount_system(struct port_sysmount_state *state,
                                      &state->primary,&state->secondary);
     if(!status_ok(status))return status;
     if(!devices_equal(&state->primary,&state->secondary)||
-       !(state->primary.flags&PORT_SYSMOUNT_FOD)||
-       (state->primary.flags&PORT_SYSMOUNT_SQD))return codes->not_file_dev;
+       !(state->primary.flags&PORT_SYSMOUNT_FOD))return codes->not_file_dev;
     if(!(state->primary.flags&PORT_SYSMOUNT_AVL))return codes->device_offline;
     if(state->primary.flags&PORT_SYSMOUNT_MNT)return codes->device_mounted;
+    if(state->primary.flags&PORT_SYSMOUNT_SQD)return codes->not_file_dev;
     status=physical_name(state->physical_name,state->primary.name,
                           state->primary.unit);
     if(!status_ok(status))return status;

@@ -89,6 +89,11 @@ int main(void){
                    .ready=1};run(&r,&state,16);
     r=(struct rig){.flags=PORT_SYSMOUNT_FOD|PORT_SYSMOUNT_AVL|PORT_SYSMOUNT_SQD,
                    .ready=1};run(&r,&state,12);
+    r=(struct rig){.flags=PORT_SYSMOUNT_FOD|PORT_SYSMOUNT_SQD,
+                   .ready=1};run(&r,&state,14);
+    r=(struct rig){.flags=PORT_SYSMOUNT_FOD|PORT_SYSMOUNT_AVL|
+                          PORT_SYSMOUNT_MNT|PORT_SYSMOUNT_SQD,
+                   .ready=1};run(&r,&state,16);
     r=(struct rig){.flags=PORT_SYSMOUNT_FOD|PORT_SYSMOUNT_AVL,.ready=0};
     run(&r,&state,PORT_SYSMOUNT_INCOMPLETE);
     check(r.calls==3,"cannot claim mount before ACP started");

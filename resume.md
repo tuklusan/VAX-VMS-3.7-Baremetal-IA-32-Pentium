@@ -2914,3 +2914,7 @@ The original SYSINIT branches past failed SIP_IMAGE_ATT probing and retains the 
 Verification: isolated strict GCC 16 `make all sysinitimagecheck` PASS. The five Pentium II QEMU SYSINIT attribute fixtures PASS, including a scratch non-ELF RMS alias that reaches the scheduler wait with its default 3-block span. Source range regression PASS. Raw serial manifest verifies 813 captures. Full host suite remains unverified on ARM64, and RMS activation remains unimplemented.
 
 External publication remains pending after automatic approval review rejected the earlier push; no further push was attempted.
+
+## M495 — SYSMOU device rejection order, 5 December 2026
+
+Matched original SYSMOU.B32 MOUNT_SYSTEM validation order: mismatched or non-file DIB, offline, already mounted, then spooled. A device with multiple fault bits now returns the source-priority status. Isolated `sysmountcheck` and `sysmountdiskcheck` PASS; the latter still correctly reports incomplete startup without a running Files-11 ACP. Native SYSINIT mount and ACP startup remain unimplemented.
