@@ -27,7 +27,7 @@ def main():
         raise RuntimeError('unexpected SYSINIT attribute record size')
     with tempfile.TemporaryDirectory(prefix='sysinit-attributes-', dir=ROOT/'build') as temp:
         directory = Path(temp)
-        for present in (False, True, "fragmented"):
+        for present in (False, True, "fragmented", "invalid"):
             disk, serial, dump = (directory/'disk.img', directory/'serial.log',
                                   directory/'memory.bin')
             serial.unlink(missing_ok=True)
@@ -35,6 +35,20 @@ def main():
             shutil.copyfile(ROOT/'portdisk.img', disk)
             if present:
                 add_sysinit_alias_fixture(disk, True)
+            if present == 'invalid':
+                # Point the RMS name to the valid SYSEXE directory FH2, whose
+                # first block is directory data rather than an ELF image.
+                with disk.open('r+b') as stream:
+                    stream.seek(31*512)
+                    directory_block = bytearray(stream.read(512))
+                    offset = directory_block.find(b'RMS.EXE')
+                    if offset < 6:
+                        raise RuntimeError('missing RMS fixture entry')
+                    entry = offset-6
+                    versions = entry+6+((len(b'RMS.EXE')+1)&~1)
+                    struct.pack_into('<HH', directory_block, versions+2, 10, 10)
+                    stream.seek(31*512)
+                    stream.write(directory_block)
             if present == "fragmented":
                 with disk.open('r+b') as stream:
                     stream.seek(23*512)
@@ -88,6 +102,16 @@ def main():
             first_lbn = struct.unpack_from('<I', header, 132)[0]
             contiguous_lbn = first_lbn if header[52] & 0x80 else 0
             pointer_bytes = 16 if present == 'fragmented' else 8
+            with disk.open('rb') as stream:
+                stream.seek(first_lbn*512)
+                elf = stream.read(512)
+            table = struct.unpack_from('<I', elf, 28)[0]
+            count = struct.unpack_from('<H', elf, 44)[0]
+            segments = [struct.unpack_from('<8I', elf, table+i*32)
+                        for i in range(count)]
+            loads = [segment for segment in segments if segment[0]==1 and segment[4]]
+            first_block = min(segment[1] for segment in loads)//512
+            last_block = max((segment[1]+segment[4]+511)//512 for segment in loads)
             command = [qemu, '-machine', 'pc', '-cpu', 'pentium2', '-vga', 'std',
                        '-display', 'none', '-monitor', 'stdio', '-serial', 'file:'+str(serial),
                        '-m', '128', '-boot', 'a', '-no-reboot', '-accel', 'tcg',
@@ -100,14 +124,23 @@ def main():
                 while time.monotonic()<deadline:
                     if serial.exists():
                         output = serial.read_bytes()
-                        ready = b'SYSINIT: bootstrap file lookup and retrieval maps completed;'
-                        if ready in output and output.find(b'SCH$WAITK blocked', output.find(ready)) >= 0:
-                            break
+                        if present == 'invalid':
+                            if b'SYSINIT: native RMS image attributes failed.' in output:
+                                break
+                        else:
+                            ready = b'SYSINIT: bootstrap file lookup and retrieval maps completed;'
+                            if ready in output and output.find(b'SCH$WAITK blocked', output.find(ready)) >= 0:
+                                break
                     if process.poll() is not None:
                         raise RuntimeError('QEMU exited before SYSINIT waited')
                     time.sleep(.1)
                 else:
                     raise RuntimeError('SYSINIT wait timed out')
+                if present == 'invalid':
+                    if b'lookup and retrieval maps completed' in output:
+                        raise RuntimeError('invalid RMS image was accepted')
+                    print('SYSINIT invalid RMS image rejected PASS')
+                    continue
                 process.stdin.write(f'pmemsave {address:#x} {size} "{dump}"\n'.encode())
                 process.stdin.flush()
                 deadline = time.monotonic()+5
@@ -130,8 +163,13 @@ def main():
             for index in range(3):
                 offset = index*532
                 values = struct.unpack_from('<5I', data, offset)
-                expected = ((contiguous_lbn, blocks, 1, blocks, pointer_bytes) if present
-                            else (0xffffffff, 0, 1, 0, 0))
+                if present and index == 2:
+                    expected = (contiguous_lbn, blocks, first_block+1,
+                                last_block-first_block, pointer_bytes)
+                elif present:
+                    expected = (contiguous_lbn, blocks, 1, blocks, pointer_bytes)
+                else:
+                    expected = (0xffffffff, 0, 1, 0, 0)
                 if values != expected:
                     raise RuntimeError(f'file {index} attributes {values}, expected {expected}')
                 if present:

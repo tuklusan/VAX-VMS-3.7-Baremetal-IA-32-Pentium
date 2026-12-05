@@ -1,4 +1,5 @@
 #include "vms_sys_executive_entry.h"
+#include "vms_sysinit_image.h"
 #define PORT_SYS_EXEC_CONTEXT_STACK_BYTES 4096u
 #include "vms_exe_sched.h"
 #include "vms_exe_creprc.h"
@@ -979,6 +980,19 @@ static void executive_sysinit_start(void *argument){
             attributes->retrieval_bytes=executive_sysinit_chain.count*8u;
             for(unsigned extent=0u;extent<executive_sysinit_chain.count;extent++)
                 attributes->retrieval[extent]=executive_sysinit_chain.extents[extent];
+            if(i==2u){
+                uint32_t done=0u,header_blocks=0u,last_vbn=0u;
+                if(port_f11_chain_read(&volume,&executive_sysinit_chain,0u,512u,
+                       executive_dq_aux_elf,sizeof executive_dq_aux_elf,&done)!=PORT_F11_CHAIN_OK||
+                   done!=512u||port_sip_native_image_span(executive_dq_aux_elf,
+                       attributes->file_size,&header_blocks,&last_vbn)!=PORT_SIP_IMAGE_OK){
+                    if(executive_vms_process_message)
+                        executive_vms_process_message("SYSINIT: native RMS image attributes failed.");
+                    for(;;)__asm__ volatile("pause":::"memory");
+                }
+                attributes->image_vbn=header_blocks+1u;
+                attributes->image_size=last_vbn-header_blocks;
+            }
         }
         if(executive_vms_process_message)
             executive_vms_process_message(executive_sysinit_boot_status[i]==PORT_F11_PATH_OK?

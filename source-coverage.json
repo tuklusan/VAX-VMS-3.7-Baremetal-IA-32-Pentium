@@ -4004,7 +4004,7 @@
           "status": "partial",
           "pc_file": "src/vms_sys_executive_entry.c",
           "pc_symbol": "executive_sysinit_start",
-          "pc_line": 868,
+          "pc_line": 869,
           "function": "Scheduled native SYSINIT translates SYS$SYSDEVICE, applies source underscore/TOPSYS rules, creates/verifies the three SYSTEM logicals, reads IA-32 CMOS RTC time, and updates the resident VMS clock; LOCKDOWN and full SETIME solicitation/parameter persistence remain absent"
         },
         {
@@ -4015,16 +4015,46 @@
           "status": "partial",
           "pc_file": "src/vms_sys_executive_entry.c",
           "pc_symbol": "executive_sysinit_start",
-          "pc_line": 868,
+          "pc_line": 869,
           "function": "scheduled SYSINIT looks up PAGEFILE.SYS, SWAPFILE.SYS and RMS.EXE through the published DQA0 boot path, retaining statuses and FH2 headers; directory VBNs within the primary FH2 retrieval map are searched to EOF; bounded source-shaped file attributes and normalized retrieval maps are retained, while directory extension chains, dynamic attribute allocation, channel services and PAGFILDMP handling remain incomplete"
         },
         {
           "original_lines": [
             700,
+            710
+          ],
+          "status": "partial",
+          "pc_file": "src/vms_sys_executive_entry.c",
+          "pc_symbol": "executive_sysinit_start",
+          "pc_line": 869,
+          "function": "reads the found RMS first block through the private DQA0 chain and updates initial image VBN and span using native ELF program headers; no original channel or QIO"
+        },
+        {
+          "original_lines": [
+            711,
+            875
+          ],
+          "status": "missing",
+          "reason": "SYSINIT mount, ACP and SYSMSG paths are not implemented"
+        },
+        {
+          "original_lines": [
+            876,
+            891
+          ],
+          "status": "partial",
+          "pc_file": "src/vms_sys_executive_entry.c",
+          "pc_symbol": "executive_sysinit_start",
+          "pc_line": 869,
+          "function": "private DQA0 chain reads an image header; native ELF span validation replaces the unavailable native image format, while QIOW and IOSB remain incomplete"
+        },
+        {
+          "original_lines": [
+            892,
             1799
           ],
           "status": "missing",
-          "reason": "SYSINIT image mapping, mount, ACP and SYSMSG paths are not implemented"
+          "reason": "image mapping, paging, swap and remaining system initialization are not implemented"
         },
         {
           "original_lines": [
@@ -4034,11 +4064,11 @@
           "status": "partial",
           "pc_file": "src/vms_sys_executive_entry.c",
           "pc_symbol": "executive_sysinit_start",
-          "pc_line": 868,
+          "pc_line": 869,
           "function": "scheduled SIP_SETTIME reads IA-32 RTC and updates the resident VMS clock; operator prompt/TPWAIT, SYS$SETIME, TODR and persistent SYSPARAM writeback remain absent"
         }
       ],
-      "unresolved_integration": "The source name-creation loop and a limited CMOS-backed clock update run in scheduled native SYSINIT. Initial TOPSYS is empty for the root-directory boot volume; record allocation and LOG$LOCKR/public $CRELNM are absent. SIP_SETTIME lacks operator prompting, TPWAIT policy, SYS$SETIME state/timer updates and SYSPARAM persistence. SYSINIT bootstrap lookups scan each directory to its EOF through its primary FH2 retrieval map and retain found or missing results. Bounded file attribute records and normalized retrieval maps are retained. Extended directory header chains, PAGFILDMP handling, dynamic attribute allocation, image mapping, mount, ACP, SYSMSG and STARTUP remain unimplemented."
+      "unresolved_integration": "The source name-creation loop and a limited CMOS-backed clock update run in scheduled native SYSINIT. Initial TOPSYS is empty for the root-directory boot volume; record allocation and LOG$LOCKR/public $CRELNM are absent. SIP_SETTIME lacks operator prompting, TPWAIT policy, SYS$SETIME state/timer updates and SYSPARAM persistence. SYSINIT bootstrap lookups scan each directory to its EOF through its primary FH2 retrieval map and retain found or missing results. Bounded file attribute records and normalized retrieval maps are retained; native ELF RMS file-backed image span is derived without image activation. Extended directory header chains, PAGFILDMP handling, dynamic attribute allocation, image mapping, mount, ACP, SYSMSG and STARTUP remain unimplemented."
     },
     {
       "original_file": "INIT/SRC/INIMFD.B32",
@@ -10816,7 +10846,7 @@
           "status": "partial",
           "pc_file": "src/vms_sys_executive_entry.c",
           "pc_symbol": "port_exe_initialize_lookaside",
-          "pc_line": 1000,
+          "pc_line": 1014,
           "function": "SYSBOOT-carved PAGEDYN interval is initialized as a contiguous resident free pool in SYS.EXE BSS; native PFN/SPT mapping and pool-page residency accounting remain incomplete"
         },
         {
@@ -10895,7 +10925,7 @@
           "status": "partial",
           "pc_file": "src/vms_sys_executive_entry.c",
           "pc_symbol": "executive_vms_sched_chse",
-          "pc_line": 805,
+          "pc_line": 806,
           "function": "Run the source CHSE queue transition under the resident IPL_SYNCH adapter and deliver its deferred reschedule request through IA-32 vector 0x91; VAX PCB PHYPCB translation and native process contexts remain incomplete"
         },
         {
@@ -11145,7 +11175,7 @@
           "status": "partial",
           "pc_file": "src/vms_sys_executive_entry.c",
           "pc_symbol": "port_sys_executive_entry",
-          "pc_line": 1115,
+          "pc_line": 1129,
           "function": "Allocate source-sized 128-byte NULL and 640-byte SWAPPER kernel stacks plus separate native P0/P1 tables and PHDs in NPAGEDYN; process tables are currently flat supervisor identity maps, not VAX P0/P1 translations"
         },
         {
@@ -22947,7 +22977,7 @@
           "status": "partial",
           "pc_file": "src/vms_sys_executive_entry.c",
           "pc_symbol": "executive_iopost_irq_entry",
-          "pc_line": 705,
+          "pc_line": 706,
           "function": "Native supervisor IDT software INT 0x90 invokes real SYS.EXE queue worker; no process AST"
         },
         {
@@ -23668,7 +23698,7 @@
           "status": "partial",
           "pc_file": "src/vms_sys_executive_entry.c",
           "pc_symbol": "port_exe_alopaged",
-          "pc_line": 100,
+          "pc_line": 101,
           "function": "EXE$ALOPAGED entry uses the resident PAGEDYN free list; QEMU verifies a 17-byte request rounds to 32 bytes and is returned; no process I/O or runtime VMS caller, SCH$LOCKW wait, extension or resource wake is wired"
         },
         {
@@ -23717,7 +23747,7 @@
           "status": "partial",
           "pc_file": "src/vms_sys_executive_entry.c",
           "pc_symbol": "port_exe_deapaged",
-          "pc_line": 106,
+          "pc_line": 107,
           "function": "EXE$DEAPAGED returns aligned blocks to the SYSBOOT-carved resident PAGEDYN free list; QEMU verifies completion and duplicate-free rejection; IRP header decoding, SCH$LOCKW, PGDYN resource wake and process caller wiring remain unresolved"
         },
         {
@@ -24171,7 +24201,7 @@
           "status": "partial",
           "pc_file": "src/vms_sys_executive_entry.c",
           "pc_symbol": "port_exe_swapinit_log_tables",
-          "pc_line": 67,
+          "pc_line": 68,
           "function": "Prepare the two original SYSTEM logical-name records from initialized SYSLOG templates during boot; SWAPPER context remains absent; native bootstrap wrapper copies the original records into PAGEDYN"
         },
         {
@@ -24212,7 +24242,7 @@
           "status": "partial",
           "pc_file": "src/vms_sys_executive_entry.c",
           "pc_symbol": "executive_swapper_start",
-          "pc_line": 842,
+          "pc_line": 843,
           "function": "The scheduled SWAPPER entry searches the live SYS/GROUP logical state and uses the source resident HIB wait queue; free-page balancing, modified-page writeback, power-fail AST work and SWAPPER restart logic remain absent; live HIB queue block and selection of NULL are observed, but SWAPPER balance/swap functions remain unimplemented"
         },
         {

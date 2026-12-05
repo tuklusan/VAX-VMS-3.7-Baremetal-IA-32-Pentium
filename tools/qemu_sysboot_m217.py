@@ -242,6 +242,7 @@ def main():
         b'SYSINIT: SIP_SETTIME could not read valid IA-32 RTC time.',
         b'SYSINIT: bootstrap file lookup failed during disk access.',
         b'SYSINIT: bootstrap file retrieval map failed.',
+        b'SYSINIT: native RMS image attributes failed.',
         b'INIT: marked QEMU ATA PIO write/readback/restore regression failed.',
         b'INIT: asynchronous ATA scratch write failed.',
         b'INIT: asynchronous ATA write readback failed.',
