@@ -4016,7 +4016,7 @@
           "pc_file": "src/vms_sys_executive_entry.c",
           "pc_symbol": "executive_sysinit_start",
           "pc_line": 870,
-          "function": "scheduled SYSINIT looks up PAGEFILE.SYS, SWAPFILE.SYS and RMS.EXE through the published DQA0 boot path, retaining statuses and FH2 headers; directory VBNs are searched to EOF across bounded primary and extension FH2 maps; bounded source-shaped file attributes and normalized retrieval maps are retained, while dynamic attribute allocation, channel services and PAGFILDMP handling remain incomplete"
+          "function": "scheduled SYSINIT looks up PAGEFILE.SYS, SWAPFILE.SYS and RMS.EXE through the published DQA0 boot path, retaining statuses and FH2 headers; directory VBNs are searched to EOF across bounded primary and extension FH2 maps, with omitted versions selecting the first (highest) version; bounded source-shaped file attributes and normalized retrieval maps are retained, while dynamic attribute allocation, channel services and PAGFILDMP handling remain incomplete"
         },
         {
           "original_lines": [
@@ -4068,7 +4068,7 @@
           "function": "scheduled SIP_SETTIME reads IA-32 RTC and updates the resident VMS clock; operator prompt/TPWAIT, SYS$SETIME, TODR and persistent SYSPARAM writeback remain absent"
         }
       ],
-      "unresolved_integration": "The source name-creation loop and a limited CMOS-backed clock update run in scheduled native SYSINIT. Initial TOPSYS is empty for the root-directory boot volume; record allocation and LOG$LOCKR/public $CRELNM are absent. SIP_SETTIME lacks operator prompting, TPWAIT policy, SYS$SETIME state/timer updates and SYSPARAM persistence. SYSINIT bootstrap lookups scan each directory to EOF across up to 16 FH2 headers and 64 extents and retain found or missing results. Bounded file attribute records and normalized retrieval maps are retained; native ELF RMS file-backed image span is derived without image activation. PAGFILDMP handling, dynamic attribute allocation, image mapping, mount, ACP, SYSMSG and STARTUP remain unimplemented."
+      "unresolved_integration": "The source name-creation loop and a limited CMOS-backed clock update run in scheduled native SYSINIT. Initial TOPSYS is empty for the root-directory boot volume; record allocation and LOG$LOCKR/public $CRELNM are absent. SIP_SETTIME lacks operator prompting, TPWAIT policy, SYS$SETIME state/timer updates and SYSPARAM persistence. SYSINIT bootstrap lookups scan each directory to EOF across up to 16 FH2 headers and 64 extents and select the first (highest) version when omitted, retaining found or missing results. Bounded file attribute records and normalized retrieval maps are retained; native ELF RMS file-backed image span is derived without image activation. PAGFILDMP handling, dynamic attribute allocation, image mapping, mount, ACP, SYSMSG and STARTUP remain unimplemented."
     },
     {
       "original_file": "INIT/SRC/INIMFD.B32",

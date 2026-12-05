@@ -25,7 +25,9 @@ static uint32_t lookup_chain(const struct port_f11_boot_volume *volume,
         if(volume->read_sector(volume->context,lbn,block)!=PORT_DQ_DIR_OK)
             return PORT_F11_PATH_IO;
         struct port_dq_dir_fid result={0};
-        const uint32_t status=port_dq_dir_find(block,name,length,version,&result);
+        const uint32_t status=version?
+            port_dq_dir_find(block,name,length,version,&result):
+            port_dq_dir_find_latest(block,name,length,&result);
         if(status==PORT_DQ_DIR_OK){
             *found=result;
             *found_vbn=vbn;
@@ -41,7 +43,7 @@ uint32_t port_f11_boot_open_chain(const struct port_f11_boot_volume *volume,
     uint16_t version,struct port_f11_boot_file *out){
     if(!volume||!volume->home||!volume->index||!volume->mfd||
        !volume->read_sector||!out||!volume->max_directory_vbn||
-       volume->max_directory_vbn>65535u||!version||
+       volume->max_directory_vbn>65535u||
        port_f11_boot_validate_name(directory,dir_len)!=PORT_F11_PATH_OK||
        port_f11_boot_validate_name(file,file_len)!=PORT_F11_PATH_OK)
         return PORT_F11_PATH_BAD;

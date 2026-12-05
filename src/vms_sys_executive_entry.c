@@ -955,7 +955,7 @@ static void executive_sysinit_start(void *argument){
         "SYSINIT: RMS.EXE bootstrap lookup missing."};
     for(unsigned i=0u;i<3u;i++){
         executive_sysinit_boot_status[i]=port_f11_boot_open_chain(&volume,
-            "SYSEXE.DIR",10u,boot_names[i],boot_name_lengths[i],1u,
+            "SYSEXE.DIR",10u,boot_names[i],boot_name_lengths[i],0u,
             &executive_sysinit_boot_files[i]);
         if(executive_sysinit_boot_status[i]!=PORT_F11_PATH_OK &&
            executive_sysinit_boot_status[i]!=PORT_F11_PATH_MISSING){

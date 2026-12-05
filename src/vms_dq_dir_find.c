@@ -2,10 +2,10 @@
 /* Level-2 variable-length directory entries. No zeroed or malformed
  * record is allowed to masquerade as a complete listing. */
 static unsigned up(unsigned ch){return ch>='a'&&ch<='z'?ch-32u:ch;}
-uint32_t port_dq_dir_find(const uint8_t b[512],const char *name,
-                          size_t length,uint16_t version,
-                          struct port_dq_dir_fid *fid){
-    if(!b||!name||!length||length>80u||!fid||!version)
+static uint32_t find_version(const uint8_t b[512],const char *name,
+                             size_t length,uint16_t version,
+                             struct port_dq_dir_fid *fid){
+    if(!b||!name||!length||length>80u||!fid)
         return PORT_DQ_DIR_BAD;
     for(size_t i=0;i<length;i++)if(!name[i])return PORT_DQ_DIR_BAD;
     unsigned pos=0u;
@@ -26,7 +26,9 @@ uint32_t port_dq_dir_find(const uint8_t b[512],const char *name,
             }
         if(match){
             for(unsigned at=first;at+8u<=end;at+=8u){
-                if(port_dq_index_word(b,at)!=version)continue;
+                const uint16_t current=port_dq_index_word(b,at);
+                if(!current&&!version)return PORT_DQ_DIR_CORRUPT;
+                if(version&&current!=version)continue;
                 struct port_dq_dir_fid f={
                     port_dq_index_word(b,at+2u),
                     port_dq_index_word(b,at+4u),
@@ -40,4 +42,16 @@ uint32_t port_dq_dir_find(const uint8_t b[512],const char *name,
         pos=end;
     }
     return PORT_DQ_DIR_NOT_FOUND;
+}
+
+uint32_t port_dq_dir_find(const uint8_t block[512],const char *name,
+                          size_t length,uint16_t version,
+                          struct port_dq_dir_fid *fid){
+    if(!version)return PORT_DQ_DIR_BAD;
+    return find_version(block,name,length,version,fid);
+}
+
+uint32_t port_dq_dir_find_latest(const uint8_t block[512],const char *name,
+                                 size_t length,struct port_dq_dir_fid *fid){
+    return find_version(block,name,length,0u,fid);
 }

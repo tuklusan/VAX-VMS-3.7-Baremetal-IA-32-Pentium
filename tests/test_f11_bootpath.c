@@ -188,7 +188,18 @@ static int test_multivbn(FILE *source){
         sum2=(uint16_t)(sum2+(uint16_t)(extension[i]|((uint16_t)extension[i+1u]<<8u)));
     }
     store16(primary+510u,sum1);store16(extension+510u,sum2);
-    CHECK(write_lbn(f,22u,primary));CHECK(write_lbn(f,473u,extension));CHECK(!fflush(f));
+    CHECK(write_lbn(f,22u,primary));CHECK(write_lbn(f,473u,extension));
+    /* Two versions in source order: latest FID 12, then version 1 FID 11. */
+    uint8_t versions[512];CHECK(read_lbn(f,31u,versions));
+    CHECK(versions[5u]==7u&&!memcmp(versions+6u,"SYS.EXE",7u));
+    CHECK((unsigned)versions[0u]+((unsigned)versions[1u]<<8u)==20u);
+    memmove(versions+22u,versions+14u,10u);store16(versions,28u);
+    store16(versions+14u,2u);store16(versions+16u,12u);
+    store16(versions+18u,12u);store16(versions+20u,0u);
+    CHECK(write_lbn(f,31u,versions));CHECK(!fflush(f));
+    poison(&out);
+    CHECK(port_f11_boot_open_chain(&v,"SYSEXE.DIR",10u,"SYS.EXE",7u,0u,&out)==PORT_F11_PATH_OK);
+    CHECK(out.file_vbn==2u&&out.file.number==12u&&out.file.sequence==12u);
     poison(&out);
     CHECK(port_f11_boot_open_chain(&v,"SYSEXE.DIR",10u,"SYS.EXE",7u,1u,&out)==PORT_F11_PATH_OK);
     CHECK(out.directory_vbn==2u&&out.file_vbn==2u&&out.file.number==11u);

@@ -11,6 +11,9 @@ uint32_t port_dq_dir_map_vbn(const uint8_t header[512],uint32_t vbn,
                              uint32_t *lbn);
 uint32_t port_dq_dir_find(const uint8_t block[512],const char *name,
     size_t length,uint16_t version,struct port_dq_dir_fid *fid);
+/* Version entries are stored newest first; select the first version. */
+uint32_t port_dq_dir_find_latest(const uint8_t block[512],const char *name,
+    size_t length,struct port_dq_dir_fid *fid);
 uint32_t port_dq_dir_validate_header(const uint8_t block[512],
     const struct port_dq_dir_fid *fid);
 /* Source FIL$FINDFILID directory search must not stop after the first

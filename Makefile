@@ -964,7 +964,7 @@ $(M139_DIR_OBJS): build/%.o: src/%.c src/vms_dq_dir.h | build
 	$(CC) $(CFLAGS) -c $< -o $@
 .PHONY: dqdircheck
 dqdircheck: $(M139_DIR_OBJS) portdisk.img | build
-	$(CC) -std=c11 -O2 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -Isrc $(M139_DIR_SRCS) $(M138_MFD_SRCS) $(M137_INDEX_SRCS) $(M126_DQ_READ_SRCS) $(M125_DQ_SRCS) $(M118_DB_SRCS) src/vms_qio_irp_prepare.c tests/test_dq_dir_host.c -o build/dqdircheck
+	$(CC) -std=c11 -O2 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -Isrc $(M139_DIR_SRCS) $(M138_MFD_SRCS) $(M137_INDEX_SRCS) $(M126_DQ_READ_SRCS) $(M125_DQ_SRCS) $(M118_DB_SRCS) src/vms_dq_ioc_write.c src/vms_qio_irp_prepare.c tests/test_dq_dir_host.c -o build/dqdircheck
 	./build/dqdircheck
 # M140: source FIL$READVBN physical SYS.EXE FH2 and IA-32 file image.
 M140_IMAGE_SRCS=$(wildcard src/vms_dq_image_*.c)
@@ -1649,6 +1649,10 @@ sysinitimagecheck: | build
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -Isrc src/vms_sysinit_image.c tests/test_sysinit_image.c -o build/sysinitimagecheck
 	./build/sysinitimagecheck
 test: sysinitimagecheck
+.PHONY: qemu-sysboot-version-check
+qemu-sysboot-version-check: vms37lab.ima portdisk.img
+	python3 tools/qemu_sysboot_m217.py --sysinit-version-fixture
+
 .PHONY: qemu-sysboot-extension-second-check
 qemu-sysboot-extension-second-check: vms37lab.ima portdisk.img
 	python3 tools/qemu_sysboot_m217.py --sysinit-extension-second-fixture

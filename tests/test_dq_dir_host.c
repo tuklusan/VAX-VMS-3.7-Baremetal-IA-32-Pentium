@@ -41,6 +41,22 @@ int main(void){
     CHECK(image.number==11u&&image.sequence==11u&&image.volume==0u);
     CHECK(port_dq_dir_find(sysexedir,"sys.exe",7u,1u,&image)==PORT_DQ_DIR_OK);
     CHECK(port_dq_dir_find(sysexedir,"SYS.EXE",7u,2u,&image)==PORT_DQ_DIR_NOT_FOUND);
+    CHECK(port_dq_dir_find_latest(sysexedir,"SYS.EXE",7u,&image)==PORT_DQ_DIR_OK);
+    CHECK(image.number==11u&&image.sequence==11u);
+    uint8_t versions[512]={0};
+    put16(versions,0u,28u);put16(versions,2u,1u);versions[5u]=7u;
+    memcpy(versions+6u,"SYS.EXE",7u);
+    put16(versions,14u,2u);put16(versions,16u,12u);put16(versions,18u,12u);
+    put16(versions,22u,1u);put16(versions,24u,11u);put16(versions,26u,11u);
+    put16(versions,30u,UINT16_MAX);
+    CHECK(port_dq_dir_find_latest(versions,"sys.exe",7u,&image)==PORT_DQ_DIR_OK);
+    CHECK(image.number==12u&&image.sequence==12u);
+    CHECK(port_dq_dir_find(versions,"SYS.EXE",7u,1u,&image)==PORT_DQ_DIR_OK);
+    CHECK(image.number==11u&&image.sequence==11u);
+    put16(versions,14u,0u);image=(struct port_dq_dir_fid){99u,98u,97u};
+    CHECK(port_dq_dir_find_latest(versions,"SYS.EXE",7u,&image)==PORT_DQ_DIR_CORRUPT);
+    CHECK(image.number==99u&&image.sequence==98u&&image.volume==97u);
+
     CHECK(port_dq_dir_find(sysexedir,"DOESNOT.EXE",11u,1u,&image)==PORT_DQ_DIR_NOT_FOUND);
     CHECK(port_dq_dir_find(NULL,"SYS.EXE",7u,1u,&image)==PORT_DQ_DIR_BAD);
     CHECK(port_dq_dir_find(sysexedir,NULL,7u,1u,&image)==PORT_DQ_DIR_BAD);
