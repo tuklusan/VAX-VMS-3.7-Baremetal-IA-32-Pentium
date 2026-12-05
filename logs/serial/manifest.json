@@ -6832,6 +6832,15 @@
       "path": "logs/serial/qemu-m217-run-local-20261204T161857329980Z.log",
       "bytes": 7111,
       "sha256": "06b5a54dfc397ab550e6c5b6475753ffba08dcdab81c7ae740ee68e597bd85db"
+    },
+    {
+      "milestone": "M217",
+      "run_id": "local-20261205T045901496506Z",
+      "run_url": "",
+      "test_result": "harness-pass",
+      "path": "logs/serial/qemu-m217-run-local-20261205T045901496506Z.log",
+      "bytes": 7111,
+      "sha256": "20f45d91c9e508dec4d83dbeb4510b5b14303256078e58da9798db0288eb76fb"
     }
   ]
 }

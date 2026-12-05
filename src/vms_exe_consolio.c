@@ -1,6 +1,7 @@
 #include "vms_exe_consolio.h"
 #include <stddef.h>
-const char port_exe_hextab[16]="0123456789ABCDEF";
+const char port_exe_hextab[16]={'0','1','2','3','4','5','6','7',
+                                '8','9','A','B','C','D','E','F'};
 /* A console XOFF holds output until XON. The parity bit is ignored. */
 static int flow_check(const struct port_exe_console *console,uint32_t device){
     if(device || !console->receive_ready || !console->receive)return 1;

@@ -6994,7 +6994,7 @@
           "status": "mapped",
           "pc_file": "src/vms_exe_consolio.c",
           "pc_symbol": "port_exe_outhex",
-          "pc_line": 37,
+          "pc_line": 38,
           "function": "native functional counterpart to original section"
         },
         {
@@ -7013,7 +7013,7 @@
           "status": "mapped",
           "pc_file": "src/vms_exe_consolio.c",
           "pc_symbol": "port_exe_outhex",
-          "pc_line": 37,
+          "pc_line": 38,
           "function": "native functional counterpart to original section"
         },
         {
@@ -7024,7 +7024,7 @@
           "status": "mapped",
           "pc_file": "src/vms_exe_consolio.c",
           "pc_symbol": "port_exe_outblank",
-          "pc_line": 33,
+          "pc_line": 34,
           "function": "native functional counterpart to original section"
         },
         {
@@ -7035,7 +7035,7 @@
           "status": "mapped",
           "pc_file": "src/vms_exe_consolio.c",
           "pc_symbol": "port_exe_outchar",
-          "pc_line": 23,
+          "pc_line": 24,
           "function": "native functional counterpart to original section"
         },
         {
@@ -7046,7 +7046,7 @@
           "status": "mapped",
           "pc_file": "src/vms_exe_consolio.c",
           "pc_symbol": "port_exe_outcrlf",
-          "pc_line": 34,
+          "pc_line": 35,
           "function": "native functional counterpart to original section"
         },
         {
@@ -7057,7 +7057,7 @@
           "status": "mapped",
           "pc_file": "src/vms_exe_consolio.c",
           "pc_symbol": "port_exe_outcstring",
-          "pc_line": 44,
+          "pc_line": 45,
           "function": "native functional counterpart to original section"
         },
         {
@@ -7068,7 +7068,7 @@
           "status": "mapped",
           "pc_file": "src/vms_exe_consolio.c",
           "pc_symbol": "port_exe_outzstring",
-          "pc_line": 50,
+          "pc_line": 51,
           "function": "native functional counterpart to original section"
         },
         {
