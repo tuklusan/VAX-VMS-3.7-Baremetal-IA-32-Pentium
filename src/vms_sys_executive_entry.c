@@ -2761,7 +2761,8 @@ uint32_t port_sys_executive_entry(const struct port_sys_exec_start *p){
         const uint32_t cluster=port_dq_index_word(home,14u);
         if(bitmap_blocks>UINT8_MAX||cluster>UINT16_MAX)
             return PORT_SYS_EXEC_BAD_PARAMETERS;
-        struct executive_acp_io_context acp_io={
+        static struct executive_acp_io_context acp_io;
+        acp_io=(struct executive_acp_io_context){
             .disk={p->dq_boot_io,0u},.index_header=index_header,
             .system_wcb=&executive_system_wcb,
             .diagnostic=&p->result->signature,
@@ -2773,11 +2774,13 @@ uint32_t port_sys_executive_entry(const struct port_sys_exec_start *p){
             .map_vbn=executive_acp_map_vbn,
             .read_lbn=executive_acp_read_lbn,
             .switch_volume=executive_acp_switch_volume};
-        struct port_f11_87_volume acp_volume={0};
+        static struct port_f11_87_volume acp_volume;
+        acp_volume=(struct port_f11_87_volume){0};
         acp_volume.index_bitmap_blocks=(uint8_t)bitmap_blocks;
         acp_volume.cluster=(uint16_t)cluster;
         acp_volume.current_rvn=executive_f11_opened_sys.file.volume;
-        struct port_f11_87_context acp_context={
+        static struct port_f11_87_context acp_context;
+        acp_context=(struct port_f11_87_context){
             .volume=&acp_volume,.ops=acp_ops};
         const struct port_f11_86_fid sys_fid={
             executive_f11_opened_sys.file.number,
