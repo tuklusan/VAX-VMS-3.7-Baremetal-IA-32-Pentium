@@ -2936,3 +2936,7 @@ The first extension fixtures failed in SYSBOOT before reaching SYSINIT because t
 ## VGA console baseline, 5 December 2026
 
 Captured the actual Pentium II QEMU VGA text screen at the M498 SYSINIT scheduler wait as `logs/vga-m498.png` (720×400). The simultaneous COM1 trace confirms the retained ACP FH2 read and wait. This is a VGA display of current boot diagnostics, not a completed VMS terminal/login console. Keyboard input, TT driver and SYSTEM login remain pending.
+
+## M499 — Resident SYSINIT mount state, 5 December 2026
+
+Linked the existing source-derived SYSMOU MOUNT_SYSTEM module into resident SYS.EXE. Scheduled SYSINIT now initializes the persistent system-mount state with the original MOUDEF options after its retained ACP header read. This is only the beginning of MOUNT_SYSTEM; native channel services, real volume mount, F11ACP process startup and IO$_ACPCONTROL synchronization remain absent. Isolated strict GCC 16 `make all` and Pentium II QEMU default and directory-extension-second fixtures PASS. The QEMU runner requires the observed mount-initialization marker; raw serial captures are archived.

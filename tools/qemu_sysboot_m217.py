@@ -296,6 +296,7 @@ def main():
         b'SYSINIT: SWAPFILE.SYS bootstrap lookup '+(b'found.' if sysinit_fixture else b'missing.'),
         b'SYSINIT: RMS.EXE bootstrap lookup '+(b'found.' if sysinit_fixture else b'missing.'),
         b'SYSINIT: retained Files-11 ACP context read SYS.EXE FH2 through DQA0.',
+        b'SYSINIT: MOUNT_SYSTEM options initialized; F11ACP startup pending.',
         b'SYSINIT: bootstrap file lookup and retrieval maps completed; file initialization pending.',
         b'SCH$WAITK blocked the active process; SCH$SCHED selected NULL.']
     interleaved=[

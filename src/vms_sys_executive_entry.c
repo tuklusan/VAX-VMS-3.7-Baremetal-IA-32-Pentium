@@ -1,5 +1,6 @@
 #include "vms_sys_executive_entry.h"
 #include "vms_sysinit_image.h"
+#include "vms_sysmount.h"
 #define PORT_SYS_EXEC_CONTEXT_STACK_BYTES 4096u
 #define PORT_SYS_EXEC_SYSINIT_STACK_BYTES 8192u
 #include "vms_exe_sched.h"
@@ -1022,6 +1023,15 @@ static void executive_sysinit_start(void *argument){
             for(;;)__asm__ volatile("pause":::"memory");
     if(executive_vms_process_message)
         executive_vms_process_message("SYSINIT: retained Files-11 ACP context read SYS.EXE FH2 through DQA0.");
+    /* MOUNT_SYSTEM begins with the source MOUDEF system-volume options.
+     * The live ACP and channel callbacks are still required before mount. */
+    static struct port_sysmount_state system_mount;
+    port_sysmount_reset(&system_mount);
+    if(system_mount.device_count!=1u||system_mount.label_count!=1u||
+       !(system_mount.mount_options&((uint64_t)1u<<PORT_MOUNT_OPT_SYSTEM)))
+        for(;;)__asm__ volatile("pause":::"memory");
+    if(executive_vms_process_message)
+        executive_vms_process_message("SYSINIT: MOUNT_SYSTEM options initialized; F11ACP startup pending.");
     if(executive_vms_process_message)
         executive_vms_process_message("SYSINIT: bootstrap file lookup and retrieval maps completed; file initialization pending.");
     const uint32_t wait=executive_vms_address(0,
