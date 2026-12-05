@@ -2918,3 +2918,7 @@ External publication remains pending after automatic approval review rejected th
 ## M495 — SYSMOU device rejection order, 5 December 2026
 
 Matched original SYSMOU.B32 MOUNT_SYSTEM validation order: mismatched or non-file DIB, offline, already mounted, then spooled. A device with multiple fault bits now returns the source-priority status. Isolated `sysmountcheck` and `sysmountdiskcheck` PASS; the latter still correctly reports incomplete startup without a running Files-11 ACP. Native SYSINIT mount and ACP startup remain unimplemented.
+
+## M496 — Full-width SYSMOU physical device name, 5 December 2026
+
+The source `$FAO` physical name formatter accepts a full 12-character device name and appends the unit. The native formatter previously rejected a name occupying all 12 bytes of its device field. It now permits that case within its 24-byte output buffer. Isolated `sysmountcheck` and real-disk `sysmountdiskcheck` PASS, including the full-width name. Native F11ACP startup remains absent.

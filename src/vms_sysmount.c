@@ -24,10 +24,10 @@ static uint32_t physical_name(char out[24],const char name[12],uint16_t unit){
     size_t len=0,n=0;
     out[len++]='_';
     while(n<12u && name[n]){
-        if(len+7u>=24u)return PORT_SYSMOUNT_BAD_ARGUMENT;
+        if(len+1u+5u+2u>24u)return PORT_SYSMOUNT_BAD_ARGUMENT;
         out[len++]=name[n++];
     }
-    if(!n || n==12u)return PORT_SYSMOUNT_BAD_ARGUMENT;
+    if(!n)return PORT_SYSMOUNT_BAD_ARGUMENT;
     char numbers[5];
     uint32_t digits=0,number=unit;
     do{numbers[digits++]=(char)('0'+number%10u);number/=10u;}while(number);

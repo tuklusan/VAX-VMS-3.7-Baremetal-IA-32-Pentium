@@ -12,7 +12,7 @@ static void do_unwind(void *ctx){
 struct rig {
     unsigned calls;
     uint32_t channel;
-    uint8_t change_second,flags,ods1,bad_label,request_rebuild,ready,fail_rebuild;
+    uint8_t change_second,flags,ods1,bad_label,request_rebuild,ready,fail_rebuild,long_name;
     uint8_t did_rebuild,quota,message,ran_ods1,ran_ods2;
 };
 static void check(int ok,const char *message){
@@ -24,7 +24,8 @@ static uint32_t getchn(void *ctx,uint32_t channel,
     struct rig *r=ctx;
     check(++r->calls==1,"GETCHN must be first");r->channel=channel;
     memset(p,0,sizeof(*p));
-    memcpy(p->name,"IDE",4);
+    if(r->long_name)memcpy(p->name,"ABCDEFGHIJKL",12);
+    else memcpy(p->name,"IDE",4);
     p->flags=r->flags;
     p->unit=23;
     p->physical_blocks=8064;
@@ -44,7 +45,8 @@ static uint32_t mounted(void *ctx,struct port_sysmount_state *s){
     struct rig *r=ctx;
     check(++r->calls==3,"MOUNT_DISK must follow home check");
     if(r->ods1)r->ran_ods1=1;else r->ran_ods2=1;
-    check(strcmp(s->physical_name,"_IDE23:")==0,"physical unit formatting");
+    check(strcmp(s->physical_name,r->long_name?"_ABCDEFGHIJKL23:":"_IDE23:")==0,
+          "physical unit formatting");
     check((s->mount_options & ((uint64_t)1u<<PORT_MOUNT_OPT_MOUNTVER))!=0u,"mount verify");
     s->volume_mounted=1;
     s->acp_started=r->ready;
@@ -71,6 +73,9 @@ int main(void){
     struct rig r={.flags=PORT_SYSMOUNT_FOD|PORT_SYSMOUNT_AVL,.ready=1};
     run(&r,&state,1);
     check(r.ran_ods2 && !r.ran_ods1,"use ODS2");
+    r=(struct rig){.flags=PORT_SYSMOUNT_FOD|PORT_SYSMOUNT_AVL,
+                   .ready=1,.long_name=1};
+    run(&r,&state,1);
     check((state.mount_options&((uint64_t)1u<<PORT_MOUNT_OPT_IS_FILES11B))!=0u,"set ODS2 bit");
     check((state.mount_options&((uint64_t)1u<<PORT_MOUNT_OPT_IS_FILES11))!=0u,"set Files11 bit");
     check(state.device_count==1&&state.label_count==1,"parser defaults");
