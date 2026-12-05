@@ -998,6 +998,11 @@ M149_BOOTPATH_SRCS=$(wildcard src/vms_f11_boot_*.c)
 M149_BOOTPATH_OBJS=$(patsubst src/%.c,build/%.o,$(M149_BOOTPATH_SRCS))
 $(M149_BOOTPATH_OBJS): build/%.o: src/%.c src/vms_f11_bootpath.h | build
 	$(CC) $(CFLAGS) -c $< -o $@
+.PHONY: bootdirchaincheck
+bootdirchaincheck: portdisk.img | build
+	$(CC) -std=c11 -O2 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -Isrc src/vms_boot_files11.c src/vms_bootio.c tests/test_bootio_dirchain.c -o build/bootdirchaincheck
+	./build/bootdirchaincheck
+test: bootdirchaincheck
 .PHONY: f11bootpathcheck
 test: f11bootpathcheck
 f11bootpathcheck: portdisk.img $(M149_BOOTPATH_OBJS) | build
@@ -1641,6 +1646,9 @@ sysinitimagecheck: | build
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -Isrc src/vms_sysinit_image.c tests/test_sysinit_image.c -o build/sysinitimagecheck
 	./build/sysinitimagecheck
 test: sysinitimagecheck
+.PHONY: qemu-sysboot-extension-check
+qemu-sysboot-extension-check: vms37lab.ima portdisk.img
+	python3 tools/qemu_sysboot_m217.py --sysinit-extension-fixture
 .PHONY: qemu-sysinit-attributes
 qemu-sysinit-attributes: vms37lab.ima portdisk.img
 	python3 tools/qemu_sysinit_attributes.py

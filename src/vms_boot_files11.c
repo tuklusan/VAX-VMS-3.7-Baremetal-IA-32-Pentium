@@ -143,7 +143,7 @@ uint32_t port_f11_collect_file_extents(const struct boo_io_driver *disk,
         uint8_t h[512];
         uint32_t rc=port_f11_read_file_header(disk,fn,vol,fid,h);
         if(rc!=PORT_F11_HOME_OK)return rc;
-        if(!h[58u])return PORT_F11_FILE_BAD_MAP;
+        if(!h[58u]||count==cap)return PORT_F11_FILE_BAD_MAP;
         uint32_t n=0u;
         rc=port_f11_collect_extents(h,out+count,cap-count,&n);
         if(rc!=PORT_F11_HOME_OK)return rc;
@@ -257,17 +257,26 @@ uint32_t port_f11_find_file(const struct boo_io_driver *driver,
     /* FILECHAR bit 13 and RMS variable-length no-span directory records. */
     if(!(get32(h+52u)&(1u<<13)) || h[20u]!=2u || h[21u]!=8u)
         return PORT_F11_FILE_BAD_DIR;
-    uint32_t first_lbn=0,mapped=0;
-    rc=port_f11_file_extent_stats(h,&first_lbn,&mapped);
-    if(rc!=PORT_F11_HOME_OK || !first_lbn || !mapped)
-        return PORT_F11_FILE_BAD_DIR;
+    /* A directory may span multiple retrieval pointers and FH2 headers. */
+    enum { DIRECTORY_MAX_EXTENTS=96 };
+    struct port_f11_extent extents[DIRECTORY_MAX_EXTENTS];
+    uint32_t used=0u,mapped=0u,first_lbn=0u;
+    rc=port_f11_collect_file_extents(driver,read_function,volume,directory,
+                                    extents,DIRECTORY_MAX_EXTENTS,&used,&mapped,&first_lbn);
+    if(rc!=PORT_F11_HOME_OK)return rc;
+    if(!used||!mapped)return PORT_F11_FILE_BAD_DIR;
     /* FAT$L_EFBLK uses the original 16-bit-word-swapped VBN. */
     uint32_t eof=get32(h+28u);
     eof=(eof<<16u)|(eof>>16u);
+    if(!eof||get16(h+32u)>=512u)return PORT_F11_FILE_BAD_DIR;
     if(!get16(h+32u))eof--;
     if(!eof || eof>mapped)return PORT_F11_FILE_BAD_DIR;
+    uint32_t extent=0u,offset=0u;
     for(uint32_t block=0;block<eof;block++){
-        if(!(boo_rdwr_lbn(driver,first_lbn+block,b,
+        if(extent>=used)return PORT_F11_FILE_BAD_DIR;
+        const uint32_t lbn=extents[extent].lbn+offset;
+        if(++offset==extents[extent].blocks){extent++;offset=0u;}
+        if(!(boo_rdwr_lbn(driver,lbn,b,
                           read_function,512u)&1u))
             return PORT_F11_MOUNT_DISK_ERROR;
         unsigned pos=0;

@@ -67,12 +67,53 @@ def add_sysinit_alias_fixture(path,multivbn=False):
         image.seek(block_lbn*512)
         image.write(block)
 
+def add_sysexe_extension_fixture(path):
+    # VBN 1 keeps the boot files and SYSINIT aliases. The empty VBN 2 is
+    # reached through an FH2 extension when SYSBOOT searches for PARAMS.DAT.
+    add_sysinit_alias_fixture(path, False)
+    with path.open('r+b') as image:
+        image.seek(22*512)
+        primary=bytearray(image.read(512))
+        image.seek(473*512)
+        if any(image.read(512)):
+            raise ValueError('fixture extension FID is already allocated')
+        image.seek(12*512)
+        index=bytearray(image.read(512))
+        if index[13//8] & (1 << (13%8)):
+            raise ValueError('fixture extension FID is marked in use')
+        image.seek(25*512)
+        bitmap=bytearray(image.read(512))
+        bit=2100//3
+        if not bitmap[bit//8] & (1 << (bit%8)):
+            raise ValueError('fixture extension cluster is allocated')
+        struct.pack_into('<HHH',primary,28,0,3,0)
+        struct.pack_into('<HH',primary,24,0,2)
+        struct.pack_into('<HHH',primary,14,14,14,0)
+        primary[58]=2
+        primary[130:510]=bytes(380)
+        struct.pack_into('<HH',primary,130,0x4000,30)
+        extra=bytearray(primary)
+        struct.pack_into('<HH',extra,8,14,14)
+        struct.pack_into('<HHH',extra,14,0,0,0)
+        struct.pack_into('<HH',extra,130,0x4000,2100)
+        for header in (primary,extra):
+            struct.pack_into('<H',header,510,sum(struct.unpack_from('<255H',header))&0xffff)
+        image.seek(22*512);image.write(primary)
+        image.seek(473*512);image.write(extra)
+        index[13//8] |= 1 << (13%8)
+        image.seek(12*512);image.write(index)
+        bitmap[bit//8] &= ~(1 << (bit%8))
+        image.seek(25*512);image.write(bitmap)
+        empty=bytearray(512);struct.pack_into('<H',empty,0,0xffff)
+        image.seek(2100*512);image.write(empty)
+
 def main():
     params_fixture=(len(sys.argv)==2 and sys.argv[1]=='--params-fixture')
-    sysinit_fixture=(len(sys.argv)==2 and sys.argv[1] in ('--sysinit-fixture','--sysinit-multivbn-fixture'))
+    sysinit_fixture=(len(sys.argv)==2 and sys.argv[1] in ('--sysinit-fixture','--sysinit-multivbn-fixture','--sysinit-extension-fixture'))
     multivbn_fixture=(len(sys.argv)==2 and sys.argv[1]=='--sysinit-multivbn-fixture')
+    extension_fixture=(len(sys.argv)==2 and sys.argv[1]=='--sysinit-extension-fixture')
     if len(sys.argv)>1 and not (params_fixture or sysinit_fixture):
-        print('usage: qemu_sysboot_m217.py [--params-fixture|--sysinit-fixture|--sysinit-multivbn-fixture]',file=sys.stderr)
+        print('usage: qemu_sysboot_m217.py [--params-fixture|--sysinit-fixture|--sysinit-multivbn-fixture|--sysinit-extension-fixture]',file=sys.stderr)
         return 2
     scratch_disk=ROOT/'build/portdisk-m217.img'
     shutil.copyfile(ROOT/'portdisk.img',scratch_disk)
@@ -89,7 +130,9 @@ def main():
         if result.returncode:
             scratch_disk.unlink(missing_ok=True)
             return result.returncode
-    if sysinit_fixture:
+    if extension_fixture:
+        add_sysexe_extension_fixture(scratch_disk)
+    elif sysinit_fixture:
         add_sysinit_alias_fixture(scratch_disk,multivbn_fixture)
     machine=shutil.which('qemu-system-i386') or shutil.which('qemu-system-x86_64')
     if not machine:
