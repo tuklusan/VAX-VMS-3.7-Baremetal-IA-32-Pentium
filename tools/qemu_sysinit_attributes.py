@@ -27,7 +27,7 @@ def main():
         raise RuntimeError('unexpected SYSINIT attribute record size')
     with tempfile.TemporaryDirectory(prefix='sysinit-attributes-', dir=ROOT/'build') as temp:
         directory = Path(temp)
-        for present in (False, True, "fragmented", "invalid"):
+        for present in (False, True, "fragmented", "independent", "invalid"):
             disk, serial, dump = (directory/'disk.img', directory/'serial.log',
                                   directory/'memory.bin')
             serial.unlink(missing_ok=True)
@@ -35,6 +35,58 @@ def main():
             shutil.copyfile(ROOT/'portdisk.img', disk)
             if present:
                 add_sysinit_alias_fixture(disk, True)
+            if present == 'independent':
+                # Install a separate synthetic ELF image in a scratch FH2/FID.
+                with disk.open('r+b') as stream:
+                    stream.seek(473*512)
+                    if any(stream.read(512)):
+                        raise RuntimeError('fixture FID 14 already allocated')
+                    stream.seek(12*512)
+                    index_bitmap = bytearray(stream.read(512))
+                    if index_bitmap[13//8] & (1 << (13%8)):
+                        raise RuntimeError('fixture FID 14 is marked in use')
+                    stream.seek(25*512)
+                    bitmap = bytearray(stream.read(512))
+                    bit = 2100//3
+                    if not bitmap[bit//8] & (1 << (bit%8)):
+                        raise RuntimeError('fixture RMS cluster already allocated')
+                    stream.seek(23*512)
+                    header = bytearray(stream.read(512))
+                    struct.pack_into('<HH',header,8,14,14)
+                    header[14:20] = bytes(6)
+                    struct.pack_into('<IIH',header,24,3<<16,4<<16,0)
+                    header[52] |= 0x80
+                    header[58] = 2
+                    header[76:96] = b'RMS.EXE;1'.ljust(20,b' ')
+                    header[130:510] = bytes(380)
+                    struct.pack_into('<HH',header,130,0x4002,2100)
+                    struct.pack_into('<H',header,510,sum(struct.unpack_from('<255H',header))&0xffff)
+                    stream.seek(473*512)
+                    stream.write(header)
+                    index_bitmap[13//8] |= 1 << (13%8)
+                    stream.seek(12*512)
+                    stream.write(index_bitmap)
+                    bitmap[bit//8] &= ~(1 << (bit%8))
+                    stream.seek(25*512)
+                    stream.write(bitmap)
+                    image = bytearray(3*512)
+                    image[:7] = b'\x7fELF\x01\x01\x01'
+                    struct.pack_into('<HHII',image,16,2,3,1,0x1000)
+                    struct.pack_into('<I',image,28,52)
+                    struct.pack_into('<HHH',image,40,52,32,2)
+                    struct.pack_into('<8I',image,52,1,512,0x1000,0x1000,400,400,5,512)
+                    struct.pack_into('<8I',image,84,1,1024,0x2000,0x2000,100,200,6,512)
+                    stream.seek(2100*512)
+                    stream.write(image)
+                    stream.seek(31*512)
+                    directory_block = bytearray(stream.read(512))
+                    offset = directory_block.find(b'RMS.EXE')
+                    if offset < 6:
+                        raise RuntimeError('missing RMS fixture entry')
+                    versions = offset+((len(b'RMS.EXE')+1)&~1)
+                    struct.pack_into('<HH',directory_block,versions+2,14,14)
+                    stream.seek(31*512)
+                    stream.write(directory_block)
             if present == 'invalid':
                 # Point the RMS name to the valid SYSEXE directory FH2, whose
                 # first block is directory data rather than an ELF image.
@@ -163,7 +215,9 @@ def main():
             for index in range(3):
                 offset = index*532
                 values = struct.unpack_from('<5I', data, offset)
-                if present and index == 2:
+                if present == 'independent' and index == 2:
+                    expected = (2100, 3, 2, 2, 8)
+                elif present and index == 2:
                     expected = (contiguous_lbn, blocks, first_block+1,
                                 last_block-first_block, pointer_bytes)
                 elif present:
@@ -173,12 +227,16 @@ def main():
                 if values != expected:
                     raise RuntimeError(f'file {index} attributes {values}, expected {expected}')
                 if present:
-                    first_count = 99 if present == 'fragmented' else blocks
-                    if struct.unpack_from('<2I', data, offset+20) != (first_count, first_lbn):
+                    first_count, expected_lbn = blocks, first_lbn
+                    if present == 'independent' and index == 2:
+                        first_count, expected_lbn = 3, 2100
+                    elif present == 'fragmented':
+                        first_count = 99
+                    if struct.unpack_from('<2I', data, offset+20) != (first_count, expected_lbn):
                         raise RuntimeError(f'file {index} first retrieval pointer mismatch')
                     if present == 'fragmented' and struct.unpack_from('<2I', data, offset+28) != (blocks-99, 2100):
                         raise RuntimeError(f'file {index} second retrieval pointer mismatch')
-            print('SYSINIT '+('fragmented' if present == 'fragmented' else 'found' if present else 'missing')+' attributes PASS')
+            print('SYSINIT '+('independent RMS' if present == 'independent' else 'fragmented' if present == 'fragmented' else 'found' if present else 'missing')+' attributes PASS')
     return 0
 
 
