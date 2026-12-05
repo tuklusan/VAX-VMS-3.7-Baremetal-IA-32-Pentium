@@ -2932,3 +2932,7 @@ Moved the existing SYS.EXE Files-11 ACP probe I/O context, volume and ACP contex
 Scheduled SYSINIT now reads and verifies the real SYS.EXE FH2 through the retained Files-11 ACP context and published DQA0 DDT/IRQ14 path before its wait. The ACP disk settings are rebound to the resident SYSINIT copy. This proves the native ACP read path survives the bootstrap call boundary; it is not a mounted volume, ACP process or public channel.
 
 The first extension fixtures failed in SYSBOOT before reaching SYSINIT because their synthetic FID 14 FH2 was written at LBN 473 while the current INDEXF map places it at LBN 476. Corrected the fixture location. Isolated strict GCC 16 `make all` and Pentium II QEMU default, extension, extension-second and highest-version fixtures PASS after correction. The runner now requires the scheduled ACP read marker. Both early failures and final passes are archived in the raw serial manifest. Full host suite and real ACP mount remain incomplete.
+
+## VGA console baseline, 5 December 2026
+
+Captured the actual Pentium II QEMU VGA text screen at the M498 SYSINIT scheduler wait as `logs/vga-m498.png` (720×400). The simultaneous COM1 trace confirms the retained ACP FH2 read and wait. This is a VGA display of current boot diagnostics, not a completed VMS terminal/login console. Keyboard input, TT driver and SYSTEM login remain pending.
