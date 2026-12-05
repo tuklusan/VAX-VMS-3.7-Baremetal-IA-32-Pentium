@@ -74,7 +74,7 @@ def add_sysexe_extension_fixture(path):
     with path.open('r+b') as image:
         image.seek(22*512)
         primary=bytearray(image.read(512))
-        image.seek(473*512)
+        image.seek(476*512)
         if any(image.read(512)):
             raise ValueError('fixture extension FID is already allocated')
         image.seek(12*512)
@@ -99,7 +99,7 @@ def add_sysexe_extension_fixture(path):
         for header in (primary,extra):
             struct.pack_into('<H',header,510,sum(struct.unpack_from('<255H',header))&0xffff)
         image.seek(22*512);image.write(primary)
-        image.seek(473*512);image.write(extra)
+        image.seek(476*512);image.write(extra)
         index[13//8] |= 1 << (13%8)
         image.seek(12*512);image.write(index)
         bitmap[bit//8] &= ~(1 << (bit%8))
@@ -295,6 +295,7 @@ def main():
         b'SYSINIT: PAGEFILE.SYS bootstrap lookup '+(b'found.' if sysinit_fixture else b'missing.'),
         b'SYSINIT: SWAPFILE.SYS bootstrap lookup '+(b'found.' if sysinit_fixture else b'missing.'),
         b'SYSINIT: RMS.EXE bootstrap lookup '+(b'found.' if sysinit_fixture else b'missing.'),
+        b'SYSINIT: retained Files-11 ACP context read SYS.EXE FH2 through DQA0.',
         b'SYSINIT: bootstrap file lookup and retrieval maps completed; file initialization pending.',
         b'SCH$WAITK blocked the active process; SCH$SCHED selected NULL.']
     interleaved=[

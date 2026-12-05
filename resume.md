@@ -2926,3 +2926,9 @@ The source `$FAO` physical name formatter accepts a full 12-character device nam
 ## M497 — Resident ACP state lifetime, 5 December 2026
 
 Moved the existing SYS.EXE Files-11 ACP probe I/O context, volume and ACP context from the bootstrap call stack into persistent resident storage. They are reset before the existing probe and remain available after the bootstrap function returns for later SYSINIT integration. No ACP process, mounted volume or public channel service is claimed. Isolated strict GCC 16 `make all` PASS; a default Pentium II QEMU boot reached its existing SYSINIT wait. Raw serial capture is in the verified manifest. Actual cross-process ACP use remains to be implemented and tested.
+
+## M498 — Scheduled SYSINIT uses retained ACP context, 5 December 2026
+
+Scheduled SYSINIT now reads and verifies the real SYS.EXE FH2 through the retained Files-11 ACP context and published DQA0 DDT/IRQ14 path before its wait. The ACP disk settings are rebound to the resident SYSINIT copy. This proves the native ACP read path survives the bootstrap call boundary; it is not a mounted volume, ACP process or public channel.
+
+The first extension fixtures failed in SYSBOOT before reaching SYSINIT because their synthetic FID 14 FH2 was written at LBN 473 while the current INDEXF map places it at LBN 476. Corrected the fixture location. Isolated strict GCC 16 `make all` and Pentium II QEMU default, extension, extension-second and highest-version fixtures PASS after correction. The runner now requires the scheduled ACP read marker. Both early failures and final passes are archived in the raw serial manifest. Full host suite and real ACP mount remain incomplete.

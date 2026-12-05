@@ -464,6 +464,8 @@ struct executive_acp_io_context {
     uint32_t wcb_map_hits;
     uint16_t volume;
 };
+static struct port_f11_87_context *executive_resident_acp_context;
+static struct executive_acp_io_context *executive_resident_acp_io;
 enum { EXEC_ACP_WCB_NO_EXTENT=UINT32_C(0xfffffffe) };
 static uint32_t executive_ioc_resolve_wcb(void *opaque,uint32_t address,
         size_t minimum,size_t *capacity){
@@ -1000,6 +1002,26 @@ static void executive_sysinit_start(void *argument){
             executive_vms_process_message(executive_sysinit_boot_status[i]==PORT_F11_PATH_OK?
                 found_messages[i]:missing_messages[i]);
     }
+    /* The retained ACP callback now runs from the scheduled SYSINIT context.
+     * This checks its lifetime and published DQA0 path before mounting. */
+    if(!executive_resident_acp_context||!executive_resident_acp_io)
+        for(;;)__asm__ volatile("pause":::"memory");
+    executive_resident_acp_io->disk.settings=&executive_sysinit_disk_settings;
+    const struct port_f11_86_fid sys_fid={
+        executive_f11_opened_sys.file.number,
+        executive_f11_opened_sys.file.sequence,
+        executive_f11_opened_sys.file.volume,0u};
+    uint8_t sys_header[512] __attribute__((aligned(4)));
+    uint32_t sys_header_lbn=0u;
+    if(port_f11b_read_header(executive_resident_acp_context,&sys_fid,0,
+          sys_header,&sys_header_lbn)!=PORT_F11_87_NORMAL||
+       sys_header_lbn!=executive_f11_opened_sys.file_header_lbn)
+        for(;;)__asm__ volatile("pause":::"memory");
+    for(unsigned byte=0u;byte<sizeof sys_header;byte++)
+        if(sys_header[byte]!=executive_f11_opened_sys.header[byte])
+            for(;;)__asm__ volatile("pause":::"memory");
+    if(executive_vms_process_message)
+        executive_vms_process_message("SYSINIT: retained Files-11 ACP context read SYS.EXE FH2 through DQA0.");
     if(executive_vms_process_message)
         executive_vms_process_message("SYSINIT: bootstrap file lookup and retrieval maps completed; file initialization pending.");
     const uint32_t wait=executive_vms_address(0,
@@ -2913,6 +2935,8 @@ uint32_t port_sys_executive_entry(const struct port_sys_exec_start *p){
            executive_np_pool.allocations!=pool_allocations_before||
            port_exe_np_pool_check(&executive_np_pool)!=PORT_EXE_NP_POOL_OK)
             return PORT_SYS_EXEC_BAD_PARAMETERS;
+        executive_resident_acp_context=&acp_context;
+        executive_resident_acp_io=&acp_io;
         p->result->dq_acp_failed_fcb_reclaimed=1u;
         p->result->dq_ddt_published=1u;
         p->result->dqa_ioc_status=PORT_V37_IOC_OK;
