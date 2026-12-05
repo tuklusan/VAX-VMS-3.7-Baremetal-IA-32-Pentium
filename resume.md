@@ -2853,3 +2853,12 @@ A mistakenly invoked incremental host check in `work/` replaced some ignored bui
 ## M487 — GCC 16 strict build, 5 December 2026
 
 Initialized the fixed-size hexadecimal table explicitly, preserving all 16 bytes while avoiding GCC 16's unterminated string initializer warning. A forced rebuild of `all` and `f11bootpathcheck` in an isolated macOS ARM64 checkout passed with i686-elf GCC 16 and `-Werror`, without the previous warning downgrade. The QEMU M217 multi-VBN alias fixture passed on the rebuilt image. Raw COM1 capture `logs/serial/qemu-m217-run-local-20261205T045901496506Z.log`. SYSINIT still waits after the bootstrap lookups, and the full host suite remains unverified on this host.
+
+
+## M488 — SYSINIT bootstrap file attribute records, 5 December 2026
+
+After each ordered bootstrap lookup, SYSINIT now retains a bounded source-shaped attribute record containing the initial file statistics, image VBN and size, retrieval byte count, and normalized count/LBN pairs. Missing files retain the source missing-file values. Found files use the existing FH2 extension-chain collector over the published DQA0 path, with at most 16 headers and 64 extents. This does not yet implement FIL$OPENFILE channel assignment, source EXPREG growth, PAGFILDMP, image parsing, mounting or page/swap/RMS initialization. SYSINIT still waits after preparing the records.
+
+Verification: an isolated i686-elf GCC 16 strict build plus f11bootpathcheck and f11chainextcheck passed. Real QEMU M217 runs passed with the normal disk, the multi-VBN alias fixture and PARAMS.DAT fixture. Added `make qemu-sysinit-attributes`, which boots three sequential Pentium II guests and verifies the actual resident records via QEMU physical memory. Its missing, contiguous, and discontiguous two-extent scratch fixtures all passed; the found cases use SYS.EXE aliases and do not establish page/swap/RMS content validity. The discontiguous fixture relocates the second SYS.EXE extent and updates its scratch allocation bitmap. Raw runner transcripts: `logs/serial/qemu-m217-run-local-20261205T050314531194Z.log`, `logs/serial/qemu-m217-run-local-20261205T050317887512Z.log`, and `logs/serial/qemu-m217-run-local-20261205T050326922645Z.log`; serial manifest PASS with 763 captures. The source coverage range validator and overlap/gap test pass. The full host suite remains unverified on ARM64.
+
+The prior commit `f23d8e0` remains local because automatic approval review rejected pushing to GitHub; no subsequent push was attempted.

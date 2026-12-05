@@ -1633,6 +1633,9 @@ qemu-sysboot-m216: vms37lab.ima portdisk.img
 qemu-sysboot-m217: vms37lab.ima portdisk.img
 	python3 tools/qemu_sysboot_m217.py
 
+.PHONY: qemu-sysinit-attributes
+qemu-sysinit-attributes: vms37lab.ima portdisk.img
+	python3 tools/qemu_sysinit_attributes.py
 .PHONY: qemu-sysboot-params-check
 qemu-sysboot-params-check: vms37lab.ima portdisk.img build/install_params_fixture
 	python3 tools/qemu_sysboot_m217.py --params-fixture

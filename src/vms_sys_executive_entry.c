@@ -437,6 +437,17 @@ static uint32_t executive_devicedb_ready;
 static struct port_sys_exec_dq_boot_settings executive_sysinit_disk_settings;
 static struct port_f11_boot_file executive_sysinit_boot_files[3];
 static uint32_t executive_sysinit_boot_status[3];
+struct executive_sysinit_file_attributes {
+    uint32_t file_lbn,file_size,image_vbn,image_size,retrieval_bytes;
+    struct port_f11_extent retrieval[PORT_F11_CHAIN_MAX_EXTENTS];
+};
+_Static_assert(sizeof(struct port_f11_extent)==8u,
+               "SYSINIT retrieval pointers use two longwords");
+_Static_assert(offsetof(struct executive_sysinit_file_attributes,retrieval)==20u,
+               "SYSINIT retrieval pointers follow the attributes");
+/* Retain these records until the remaining SYSINIT stages consume them. */
+static volatile struct executive_sysinit_file_attributes executive_sysinit_file_attributes[3];
+static struct port_f11_chain executive_sysinit_chain;
 
 struct executive_postpub_f11_context {
     const struct port_sys_exec_dq_boot_settings *settings;
@@ -950,12 +961,31 @@ static void executive_sysinit_start(void *argument){
                 executive_vms_process_message("SYSINIT: bootstrap file lookup failed during disk access.");
             for(;;)__asm__ volatile("pause":::"memory");
         }
+        volatile struct executive_sysinit_file_attributes *attributes=
+            &executive_sysinit_file_attributes[i];
+        attributes->file_lbn=UINT32_MAX;
+        attributes->image_vbn=1u;
+        if(executive_sysinit_boot_status[i]==PORT_F11_PATH_OK){
+            if(port_f11_chain_collect(&volume,&executive_sysinit_boot_files[i].file,
+                                      &executive_sysinit_chain)!=PORT_F11_CHAIN_OK){
+                if(executive_vms_process_message)
+                    executive_vms_process_message("SYSINIT: bootstrap file retrieval map failed.");
+                for(;;)__asm__ volatile("pause":::"memory");
+            }
+            attributes->file_lbn=(executive_sysinit_boot_files[i].header[52u]&0x80u)?
+                executive_sysinit_chain.first_lbn:0u;
+            attributes->file_size=executive_sysinit_chain.blocks;
+            attributes->image_size=attributes->file_size;
+            attributes->retrieval_bytes=executive_sysinit_chain.count*8u;
+            for(unsigned extent=0u;extent<executive_sysinit_chain.count;extent++)
+                attributes->retrieval[extent]=executive_sysinit_chain.extents[extent];
+        }
         if(executive_vms_process_message)
             executive_vms_process_message(executive_sysinit_boot_status[i]==PORT_F11_PATH_OK?
                 found_messages[i]:missing_messages[i]);
     }
     if(executive_vms_process_message)
-        executive_vms_process_message("SYSINIT: bootstrap file lookups completed; file initialization pending.");
+        executive_vms_process_message("SYSINIT: bootstrap file lookup and retrieval maps completed; file initialization pending.");
     const uint32_t wait=executive_vms_address(0,
         &executive_vms_scheduler.wait_headers[PORT_V37_SCH_HIB]);
     for(;;){

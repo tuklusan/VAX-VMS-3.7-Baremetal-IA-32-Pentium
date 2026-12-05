@@ -181,7 +181,7 @@ def main():
         b'SYSINIT: PAGEFILE.SYS bootstrap lookup '+(b'found.' if sysinit_fixture else b'missing.'),
         b'SYSINIT: SWAPFILE.SYS bootstrap lookup '+(b'found.' if sysinit_fixture else b'missing.'),
         b'SYSINIT: RMS.EXE bootstrap lookup '+(b'found.' if sysinit_fixture else b'missing.'),
-        b'SYSINIT: bootstrap file lookups completed; file initialization pending.',
+        b'SYSINIT: bootstrap file lookup and retrieval maps completed; file initialization pending.',
         b'SCH$WAITK blocked the active process; SCH$SCHED selected NULL.']
     interleaved=[
         b'SWAPPER: scheduled native context resolved SYS$DISK and SYS$SYSDEVICE.']
@@ -241,6 +241,7 @@ def main():
         b'SYSINIT: source logical translation verification failed.',
         b'SYSINIT: SIP_SETTIME could not read valid IA-32 RTC time.',
         b'SYSINIT: bootstrap file lookup failed during disk access.',
+        b'SYSINIT: bootstrap file retrieval map failed.',
         b'INIT: marked QEMU ATA PIO write/readback/restore regression failed.',
         b'INIT: asynchronous ATA scratch write failed.',
         b'INIT: asynchronous ATA write readback failed.',
