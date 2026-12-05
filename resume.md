@@ -2906,3 +2906,11 @@ SYSINIT bootstrap opens now select the first (highest) directory-record version 
 Verification: isolated strict GCC 16 `make all f11bootpathcheck dqdircheck` PASS, including highest and explicit-version selection and malformed latest-version records. A scratch QEMU fixture puts version 2 aliases to SYS.EXE and version 1 aliases to non-ELF directory data in the second SYSEXE FH2; the prior version-1 selection fails RMS image validation (`logs/serial/qemu-m217-run-local-20261205T053117448904Z.log`), while the new selection succeeds (`logs/serial/qemu-m217-run-local-20261205T053241361945Z.log`). One subsequent trial used a stale version-1 image and failed (`logs/serial/qemu-m217-run-local-20261205T053228661452Z.log`); rebuilding the resident image resolved it. Default, extension-second, PARAMS.DAT and all five RMS attribute fixtures also PASS. These synthetic aliases do not implement RMS. Source coverage generation and range regression PASS; serial manifest verifies 792 captures. The complete host suite remains unverified on ARM64. Use `/tmp/vms-resume-build` for builds; workspace build artifacts are mixed.
 
 External publication remains pending after automatic approval review rejected the earlier push; no further push was attempted.
+
+## M494 — RMS image probe fallback, 5 December 2026
+
+The original SYSINIT branches past failed SIP_IMAGE_ATT probing and retains the default image VBN 1 and full file span. The native SYSINIT now follows that path for a non-image RMS.EXE instead of halting, while reporting the unavailable image attributes. This permits later mount/startup integration to decide the next step; it does not make the non-image file executable.
+
+Verification: isolated strict GCC 16 `make all sysinitimagecheck` PASS. The five Pentium II QEMU SYSINIT attribute fixtures PASS, including a scratch non-ELF RMS alias that reaches the scheduler wait with its default 3-block span. Source range regression PASS. Raw serial manifest verifies 813 captures. Full host suite remains unverified on ARM64, and RMS activation remains unimplemented.
+
+External publication remains pending after automatic approval review rejected the earlier push; no further push was attempted.

@@ -176,23 +176,16 @@ def main():
                 while time.monotonic()<deadline:
                     if serial.exists():
                         output = serial.read_bytes()
-                        if present == 'invalid':
-                            if b'SYSINIT: native RMS image attributes failed.' in output:
-                                break
-                        else:
-                            ready = b'SYSINIT: bootstrap file lookup and retrieval maps completed;'
-                            if ready in output and output.find(b'SCH$WAITK blocked', output.find(ready)) >= 0:
-                                break
+                        ready = b'SYSINIT: bootstrap file lookup and retrieval maps completed;'
+                        if ready in output and output.find(b'SCH$WAITK blocked', output.find(ready)) >= 0:
+                            break
                     if process.poll() is not None:
                         raise RuntimeError('QEMU exited before SYSINIT waited')
                     time.sleep(.1)
                 else:
                     raise RuntimeError('SYSINIT wait timed out')
-                if present == 'invalid':
-                    if b'lookup and retrieval maps completed' in output:
-                        raise RuntimeError('invalid RMS image was accepted')
-                    print('SYSINIT invalid RMS image rejected PASS')
-                    continue
+                if present == 'invalid' and b'native RMS image attributes unavailable; retaining file span.' not in output:
+                    raise RuntimeError('invalid RMS image did not take source fallback')
                 process.stdin.write(f'pmemsave {address:#x} {size} "{dump}"\n'.encode())
                 process.stdin.flush()
                 deadline = time.monotonic()+5
@@ -217,6 +210,8 @@ def main():
                 values = struct.unpack_from('<5I', data, offset)
                 if present == 'independent' and index == 2:
                     expected = (2100, 3, 2, 2, 8)
+                elif present == 'invalid' and index == 2:
+                    expected = (30, 3, 1, 3, 8)
                 elif present and index == 2:
                     expected = (contiguous_lbn, blocks, first_block+1,
                                 last_block-first_block, pointer_bytes)
@@ -228,6 +223,8 @@ def main():
                     raise RuntimeError(f'file {index} attributes {values}, expected {expected}')
                 if present:
                     first_count, expected_lbn = blocks, first_lbn
+                    if present == 'invalid' and index == 2:
+                        first_count, expected_lbn = 3, 30
                     if present == 'independent' and index == 2:
                         first_count, expected_lbn = 3, 2100
                     elif present == 'fragmented':

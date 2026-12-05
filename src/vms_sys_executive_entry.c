@@ -988,11 +988,12 @@ static void executive_sysinit_start(void *argument){
                    done!=512u||port_sip_native_image_span(executive_dq_aux_elf,
                        attributes->file_size,&header_blocks,&last_vbn)!=PORT_SIP_IMAGE_OK){
                     if(executive_vms_process_message)
-                        executive_vms_process_message("SYSINIT: native RMS image attributes failed.");
-                    for(;;)__asm__ volatile("pause":::"memory");
+                        executive_vms_process_message("SYSINIT: native RMS image attributes unavailable; retaining file span.");
                 }
-                attributes->image_vbn=header_blocks+1u;
-                attributes->image_size=last_vbn-header_blocks;
+                else {
+                    attributes->image_vbn=header_blocks+1u;
+                    attributes->image_size=last_vbn-header_blocks;
+                }
             }
         }
         if(executive_vms_process_message)
