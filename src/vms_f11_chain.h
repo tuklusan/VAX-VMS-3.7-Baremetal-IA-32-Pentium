@@ -21,4 +21,7 @@ uint32_t port_f11_chain_lbn(const struct port_f11_chain *,uint32_t,
 uint32_t port_f11_chain_read(const struct port_f11_boot_volume *,
     const struct port_f11_chain *,uint32_t,uint32_t,uint8_t *,size_t,
     uint32_t *);
+/* Boot open that traverses extension FH2s for directory data. */
+uint32_t port_f11_boot_open_chain(const struct port_f11_boot_volume *,
+    const char *,size_t,const char *,size_t,uint16_t,struct port_f11_boot_file *);
 #endif

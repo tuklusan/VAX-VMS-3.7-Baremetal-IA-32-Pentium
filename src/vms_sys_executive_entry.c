@@ -1,6 +1,7 @@
 #include "vms_sys_executive_entry.h"
 #include "vms_sysinit_image.h"
 #define PORT_SYS_EXEC_CONTEXT_STACK_BYTES 4096u
+#define PORT_SYS_EXEC_SYSINIT_STACK_BYTES 8192u
 #include "vms_exe_sched.h"
 #include "vms_exe_creprc.h"
 #include "vms_exe_scbvector.h"
@@ -953,7 +954,7 @@ static void executive_sysinit_start(void *argument){
         "SYSINIT: SWAPFILE.SYS bootstrap lookup missing.",
         "SYSINIT: RMS.EXE bootstrap lookup missing."};
     for(unsigned i=0u;i<3u;i++){
-        executive_sysinit_boot_status[i]=port_f11_boot_open_complete(&volume,
+        executive_sysinit_boot_status[i]=port_f11_boot_open_chain(&volume,
             "SYSEXE.DIR",10u,boot_names[i],boot_name_lengths[i],1u,
             &executive_sysinit_boot_files[i]);
         if(executive_sysinit_boot_status[i]!=PORT_F11_PATH_OK &&
@@ -1142,7 +1143,8 @@ uint32_t port_sys_executive_entry(const struct port_sys_exec_start *p){
            !p->vms_context_settings->read_system_time)
             return PORT_SYS_EXEC_BAD_PARAMETERS;
         void *raw=0;uint32_t allocated=0u;
-        const uint32_t need=6u*4096u+4095u+3u*PORT_SYS_EXEC_CONTEXT_STACK_BYTES+
+        const uint32_t need=6u*4096u+4095u+2u*PORT_SYS_EXEC_CONTEXT_STACK_BYTES+
+                            PORT_SYS_EXEC_SYSINIT_STACK_BYTES+
                             3u*PORT_V37_PHD_BYTES;
         if(port_exe_np_pool_alloc(&executive_np_pool,need,&raw,&allocated)!=
               PORT_EXE_NP_POOL_OK||!raw)
@@ -1155,7 +1157,8 @@ uint32_t port_sys_executive_entry(const struct port_sys_exec_start *p){
         const uintptr_t aligned=(raw_address+4095u)&~(uintptr_t)4095u;
         const uintptr_t allocation_end=raw_address+allocated;
         const uintptr_t required_end=aligned+6u*4096u+
-                                     3u*PORT_SYS_EXEC_CONTEXT_STACK_BYTES+
+                                     2u*PORT_SYS_EXEC_CONTEXT_STACK_BYTES+
+                                     PORT_SYS_EXEC_SYSINIT_STACK_BYTES+
                                      3u*PORT_V37_PHD_BYTES;
         if(allocation_end<raw_address||allocation_end>UINT32_MAX||
            required_end>allocation_end){
@@ -1176,7 +1179,7 @@ uint32_t port_sys_executive_entry(const struct port_sys_exec_start *p){
         executive_vms_contexts.stack[2]=
             executive_vms_contexts.stack[1]+PORT_SYS_EXEC_CONTEXT_STACK_BYTES;
         executive_vms_contexts.phd[0]=
-            executive_vms_contexts.stack[2]+PORT_SYS_EXEC_CONTEXT_STACK_BYTES;
+            executive_vms_contexts.stack[2]+PORT_SYS_EXEC_SYSINIT_STACK_BYTES;
         executive_vms_contexts.phd[1]=executive_vms_contexts.phd[0]+
                                       PORT_V37_PHD_BYTES;
         executive_vms_contexts.phd[2]=executive_vms_contexts.phd[1]+
@@ -1219,7 +1222,7 @@ uint32_t port_sys_executive_entry(const struct port_sys_exec_start *p){
         };
         const size_t stack_bytes[3]={PORT_SYS_EXEC_CONTEXT_STACK_BYTES,
                                      PORT_SYS_EXEC_CONTEXT_STACK_BYTES,
-                                     PORT_SYS_EXEC_CONTEXT_STACK_BYTES};
+                                     PORT_SYS_EXEC_SYSINIT_STACK_BYTES};
         for(unsigned i=0u;i<3u;i++)
             if(port_v37_ia32_context_init(executive_vms_contexts.stack[i],
                    stack_bytes[i],&seed[i],&frame[i])!=

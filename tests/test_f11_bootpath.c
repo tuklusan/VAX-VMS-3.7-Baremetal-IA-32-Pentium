@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "vms_f11_bootpath.h"
+#include "vms_f11_chain.h"
 #define CHECK(x) do{if(!(x)){fprintf(stderr,"FIL$FINDFILID/FIL$READVBN line %d: %s\n",__LINE__,#x);return 1;}}while(0)
 struct disk {FILE *f;uint32_t reads,fail_at, fail_lbn;};
 static uint32_t disk_read(void *p,uint32_t lbn,uint8_t sector[512]){
@@ -171,6 +172,54 @@ static int test_multivbn(FILE *source){
     struct port_f11_boot_file out;poison(&out);
     CHECK(port_f11_boot_open_complete(&v,"SYSEXE.DIR",10u,"SYS.EXE",7u,1u,&out)==PORT_F11_PATH_OK);
     CHECK(out.directory_vbn==2u&&out.file_vbn==2u&&out.file.number==11u);
+    /* Put SYSEXE VBN 2 behind a separate, checksummed FH2. */
+    uint8_t primary[512],extension[512];
+    CHECK(read_lbn(f,22u,primary));CHECK(read_lbn(f,473u,extension));
+    for(unsigned i=0;i<512u;i++)CHECK(extension[i]==0u);
+    memcpy(extension,primary,512u);
+    store16(primary+14u,14u);store16(primary+16u,14u);store16(primary+18u,0u);
+    primary[58u]=2u;store16(primary+130u,0x4000u);store16(primary+132u,30u);
+    store16(extension+8u,14u);store16(extension+10u,14u);
+    store16(extension+14u,0u);store16(extension+16u,0u);store16(extension+18u,0u);
+    extension[58u]=2u;store16(extension+130u,0x4000u);store16(extension+132u,31u);
+    uint16_t sum1=0u,sum2=0u;
+    for(unsigned i=0;i<510u;i+=2u){
+        sum1=(uint16_t)(sum1+(uint16_t)(primary[i]|((uint16_t)primary[i+1u]<<8u)));
+        sum2=(uint16_t)(sum2+(uint16_t)(extension[i]|((uint16_t)extension[i+1u]<<8u)));
+    }
+    store16(primary+510u,sum1);store16(extension+510u,sum2);
+    CHECK(write_lbn(f,22u,primary));CHECK(write_lbn(f,473u,extension));CHECK(!fflush(f));
+    poison(&out);
+    CHECK(port_f11_boot_open_chain(&v,"SYSEXE.DIR",10u,"SYS.EXE",7u,1u,&out)==PORT_F11_PATH_OK);
+    CHECK(out.directory_vbn==2u&&out.file_vbn==2u&&out.file.number==11u);
+    poison(&out);
+    CHECK(port_f11_boot_open_complete(&v,"SYSEXE.DIR",10u,"SYS.EXE",7u,1u,&out)==PORT_F11_PATH_MAP);
+    CHECK(poisoned(&out));
+    d.fail_lbn=473u;
+    CHECK(port_f11_boot_open_chain(&v,"SYSEXE.DIR",10u,"SYS.EXE",7u,1u,&out)==PORT_F11_PATH_IO);
+    CHECK(poisoned(&out));d.fail_lbn=UINT32_MAX;
+    store16(extension+14u,10u);store16(extension+16u,10u);sum2=0u;
+    for(unsigned i=0;i<510u;i+=2u)
+        sum2=(uint16_t)(sum2+(uint16_t)(extension[i]|((uint16_t)extension[i+1u]<<8u)));
+    store16(extension+510u,sum2);CHECK(write_lbn(f,473u,extension));CHECK(!fflush(f));
+    CHECK(port_f11_boot_open_chain(&v,"SYSEXE.DIR",10u,"SYS.EXE",7u,1u,&out)==PORT_F11_PATH_MAP);
+    CHECK(poisoned(&out));
+    /* Restore the extension before continuing with ordinary lookup tests. */
+    store16(extension+14u,0u);store16(extension+16u,0u);sum2=0u;
+    for(unsigned i=0;i<510u;i+=2u)
+        sum2=(uint16_t)(sum2+(uint16_t)(extension[i]|((uint16_t)extension[i+1u]<<8u)));
+    store16(extension+510u,sum2);CHECK(write_lbn(f,473u,extension));CHECK(!fflush(f));
+    CHECK(port_f11_boot_open_chain(&v,"SYSEXE.DIR",10u,"MISSING.EXE",11u,1u,&out)==PORT_F11_PATH_MISSING);
+    CHECK(poisoned(&out));
+    v.max_directory_vbn=1u;
+    CHECK(port_f11_boot_open_chain(&v,"SYSEXE.DIR",10u,"SYS.EXE",7u,1u,&out)==PORT_F11_PATH_MAP);
+    CHECK(poisoned(&out));v.max_directory_vbn=65535u;
+    /* Continue bounded-lookup cases with the original two-block primary map. */
+    store16(primary+14u,0u);store16(primary+16u,0u);primary[58u]=2u;
+    store16(primary+130u,0x4001u);store16(primary+132u,30u);sum1=0u;
+    for(unsigned i=0;i<510u;i+=2u)
+        sum1=(uint16_t)(sum1+(uint16_t)(primary[i]|((uint16_t)primary[i+1u]<<8u)));
+    store16(primary+510u,sum1);CHECK(write_lbn(f,22u,primary));CHECK(!fflush(f));
     poison(&out);
     CHECK(port_f11_boot_open_complete(&v,"SYSEXE.DIR",10u,"MISSING.EXE",11u,1u,&out)==PORT_F11_PATH_MISSING);
     CHECK(poisoned(&out));

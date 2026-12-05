@@ -107,13 +107,45 @@ def add_sysexe_extension_fixture(path):
         empty=bytearray(512);struct.pack_into('<H',empty,0,0xffff)
         image.seek(2100*512);image.write(empty)
 
+def move_sysinit_aliases_to_extension(path):
+    add_sysexe_extension_fixture(path)
+    with path.open('r+b') as image:
+        image.seek(30*512)
+        first=bytearray(image.read(512))
+        if len(first)!=512:
+            raise ValueError('short SYSEXE directory block')
+        second=bytearray(512)
+        destination=0
+        for name in (b'PAGEFILE.SYS',b'SWAPFILE.SYS',b'RMS.EXE'):
+            offset=0
+            while offset+2<=512:
+                length=struct.unpack_from('<H',first,offset)[0]
+                if length==0xffff or length<12 or offset+length+2>512:
+                    raise ValueError('SYSINIT alias missing from fixture')
+                if first[offset+5]==len(name) and first[offset+6:offset+6+len(name)]==name:
+                    break
+                offset+=length+2
+            else:
+                raise ValueError('SYSINIT alias missing from fixture')
+            size=length+2
+            if destination+size+2>512:
+                raise ValueError('extension fixture directory is full')
+            second[destination:destination+size]=first[offset:offset+size]
+            destination+=size
+            first[offset:512-size]=first[offset+size:512]
+            first[512-size:]=bytes(size)
+        struct.pack_into('<H',second,destination,0xffff)
+        image.seek(30*512);image.write(first)
+        image.seek(2100*512);image.write(second)
+
 def main():
     params_fixture=(len(sys.argv)==2 and sys.argv[1]=='--params-fixture')
-    sysinit_fixture=(len(sys.argv)==2 and sys.argv[1] in ('--sysinit-fixture','--sysinit-multivbn-fixture','--sysinit-extension-fixture'))
+    sysinit_fixture=(len(sys.argv)==2 and sys.argv[1] in ('--sysinit-fixture','--sysinit-multivbn-fixture','--sysinit-extension-fixture','--sysinit-extension-second-fixture'))
     multivbn_fixture=(len(sys.argv)==2 and sys.argv[1]=='--sysinit-multivbn-fixture')
     extension_fixture=(len(sys.argv)==2 and sys.argv[1]=='--sysinit-extension-fixture')
+    extension_second_fixture=(len(sys.argv)==2 and sys.argv[1]=='--sysinit-extension-second-fixture')
     if len(sys.argv)>1 and not (params_fixture or sysinit_fixture):
-        print('usage: qemu_sysboot_m217.py [--params-fixture|--sysinit-fixture|--sysinit-multivbn-fixture|--sysinit-extension-fixture]',file=sys.stderr)
+        print('usage: qemu_sysboot_m217.py [--params-fixture|--sysinit-fixture|--sysinit-multivbn-fixture|--sysinit-extension-fixture|--sysinit-extension-second-fixture]',file=sys.stderr)
         return 2
     scratch_disk=ROOT/'build/portdisk-m217.img'
     shutil.copyfile(ROOT/'portdisk.img',scratch_disk)
@@ -130,7 +162,9 @@ def main():
         if result.returncode:
             scratch_disk.unlink(missing_ok=True)
             return result.returncode
-    if extension_fixture:
+    if extension_second_fixture:
+        move_sysinit_aliases_to_extension(scratch_disk)
+    elif extension_fixture:
         add_sysexe_extension_fixture(scratch_disk)
     elif sysinit_fixture:
         add_sysinit_alias_fixture(scratch_disk,multivbn_fixture)
