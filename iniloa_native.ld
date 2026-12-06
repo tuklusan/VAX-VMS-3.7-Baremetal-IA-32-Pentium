@@ -4,7 +4,7 @@ OUTPUT_ARCH(i386)
 ENTRY(port_iniloa_entry)
 PHDRS { text PT_LOAD FLAGS(5); data PT_LOAD FLAGS(6); }
 SECTIONS {
-  . = 0x00380000;
+  . = 0x00390000;
   .text : { *(.text*) *(.rodata*) } :text
   . = ALIGN(4096);
   .data : { *(.data*) } :data

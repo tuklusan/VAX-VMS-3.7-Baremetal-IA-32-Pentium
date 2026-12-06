@@ -2940,3 +2940,9 @@ Captured the actual Pentium II QEMU VGA text screen at the M498 SYSINIT schedule
 ## M499 — Resident SYSINIT mount state, 5 December 2026
 
 Linked the existing source-derived SYSMOU MOUNT_SYSTEM module into resident SYS.EXE. Scheduled SYSINIT now initializes the persistent system-mount state with the original MOUDEF options after its retained ACP header read. This is only the beginning of MOUNT_SYSTEM; native channel services, real volume mount, F11ACP process startup and IO$_ACPCONTROL synchronization remain absent. Isolated strict GCC 16 `make all` and Pentium II QEMU default and directory-extension-second fixtures PASS. The QEMU runner requires the observed mount-initialization marker; raw serial captures are archived.
+
+## M500 — Grow SYS.EXE supervisor aperture, 6 December 2026
+
+Moved the INILOA image start from 0x380000 to 0x390000 and raised the SYS.EXE upper bound to the same page-aligned address. SYSLOA386 remains at 0x3e0000. This gives the resident executive 64 KiB more room without overlapping either auxiliary image. The native linker, ELF loader bounds, resident auxiliary-image verification and host fixture now agree. Corrected a host ELF test pointer expression so its ASan/UBSan run no longer constructs an out-of-bounds intermediate pointer.
+
+Verification: isolated i686-elf GCC 16 `make all` PASS; Pentium II QEMU default and extension-second boots PASS; real disk `dqauxcheck` PASS; host SYSBOOT ELF test PASS with ASan/UBSan and leak checking disabled because the macOS sanitizer runtime does not support leak detection. The source-ordered live MOUNT_SYSTEM home-block read remains the next integration step.

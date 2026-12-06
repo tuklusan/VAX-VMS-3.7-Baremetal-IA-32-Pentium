@@ -80,8 +80,8 @@ int main(void){
     CHECK(one(f,home,index,sysexe,"SYSLOA386.EXE","build/sysloa386.exe",
               0x003e0000u,0x003f0000u)==0);
     CHECK(one(f,home,index,sysexe,"INILOA.EXE","build/iniloa.exe",
-              0x00380000u,0x003e0000u)==0);
-    CHECK(port_dq_aux_descriptor(NULL,0x00380000u,0x003e0000u,NULL)==PORT_DQ_AUX_BAD);
+              0x00390000u,0x003e0000u)==0);
+    CHECK(port_dq_aux_descriptor(NULL,0x00390000u,0x003e0000u,NULL)==PORT_DQ_AUX_BAD);
     CHECK(fclose(f)==0);
     puts("Source FIL$FINDFILID/FIL$READVBN verifies both real native SYSLOA386 and INILOA executable images PASS");
     return 0;

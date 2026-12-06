@@ -65,7 +65,7 @@ int main(int argc,char **argv){
         uint8_t *expected=malloc(filesz?filesz:1u);
         CHECK(expected);
         CHECK(fread(expected,1,filesz,elf)==filesz);
-        CHECK(memcmp(resident+at-PORT_SYS_ELF_START,expected,filesz)==0);
+        CHECK(memcmp(resident+(at-PORT_SYS_ELF_START),expected,filesz)==0);
         for(uint32_t j=filesz;j<size;j++)
             CHECK(resident[at-PORT_SYS_ELF_START+j]==0u);
         total+=filesz;zeros+=size-filesz;
@@ -110,7 +110,7 @@ int main(int argc,char **argv){
         CHECK(!fseek(initelf,(long)off,SEEK_SET));
         uint8_t *expected=malloc(bytes?bytes:1u);CHECK(expected);
         CHECK(fread(expected,1,bytes,initelf)==bytes);
-        CHECK(!memcmp(resident+at-PORT_SYS_ELF_START,expected,bytes));
+        CHECK(!memcmp(resident+(at-PORT_SYS_ELF_START),expected,bytes));
         for(uint32_t j=bytes;j<memsz;j++)
             CHECK(resident[at-PORT_SYS_ELF_START+j]==0u);
         initbytes+=bytes;initzeros+=memsz-bytes;free(expected);
@@ -149,7 +149,7 @@ int main(int argc,char **argv){
         CHECK(!fseek(sysloa,(long)off,SEEK_SET));
         uint8_t *expected=malloc(bytes?bytes:1u);CHECK(expected);
         CHECK(fread(expected,1,bytes,sysloa)==bytes);
-        CHECK(!memcmp(resident+at-PORT_SYS_ELF_START,expected,bytes));
+        CHECK(!memcmp(resident+(at-PORT_SYS_ELF_START),expected,bytes));
         for(uint32_t j=bytes;j<memsz;j++)
             CHECK(resident[at-PORT_SYS_ELF_START+j]==0u);
         cpu_total+=bytes;cpu_zero+=memsz-bytes;free(expected);

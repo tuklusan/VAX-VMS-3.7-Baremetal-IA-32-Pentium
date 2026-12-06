@@ -2044,7 +2044,7 @@ uint32_t port_sys_executive_entry(const struct port_sys_exec_start *p){
             char name[16];uint8_t length;
             uint32_t start,end;
         } aux_files[2]={{"SYSLOA386.EXE",13u,0x003e0000u,0x003f0000u},
-                         {"INILOA.EXE",10u,0x00380000u,0x003e0000u}};
+                         {"INILOA.EXE",10u,0x00390000u,0x003e0000u}};
         uint32_t completed=9u+text_sectors;
         for(unsigned file=0u;file<2u;file++){
             struct port_dq_dir_fid fid={0};

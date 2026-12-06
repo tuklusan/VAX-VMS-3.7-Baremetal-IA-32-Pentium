@@ -14,5 +14,5 @@ SECTIONS {
   . = ALIGN(4096);
   .bss (NOLOAD) : { *(COMMON) *(.bss*) } :data
   /DISCARD/ : { *(.note*) *(.comment*) *(.eh_frame*) }
-  ASSERT(. <= 0x00380000, "SYS.EXE exceeds the reserved supervisor aperture")
+  ASSERT(. <= 0x00390000, "SYS.EXE exceeds the reserved supervisor aperture")
 }
