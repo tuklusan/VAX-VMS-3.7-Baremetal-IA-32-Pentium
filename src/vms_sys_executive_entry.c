@@ -2,6 +2,7 @@
 #include "vms_sysinit_image.h"
 #include "vms_sysmount.h"
 #include "vms_boot_files11.h"
+#include "vms_v37_ccb.h"
 #define PORT_SYS_EXEC_CONTEXT_STACK_BYTES 4096u
 #define PORT_SYS_EXEC_SYSINIT_STACK_BYTES 8192u
 #include "vms_exe_sched.h"
@@ -1030,6 +1031,22 @@ static void executive_sysinit_start(void *argument){
     port_sysmount_reset(&system_mount);
     if(system_mount.device_count!=1u||system_mount.label_count!=1u||
        !(system_mount.mount_options&((uint64_t)1u<<PORT_MOUNT_OPT_SYSTEM)))
+        for(;;)__asm__ volatile("pause":::"memory");
+    /* MOUNT_SYSTEM's GETCHN checks the live DQA0 device before home I/O. */
+    struct port_v37_ioc_result mount_device={0};
+    if(port_v37_ioc_searchdev(executive_devicedb_bytes.data,
+         sizeof executive_devicedb_bytes.data,
+         (uint32_t)(uintptr_t)executive_devicedb_bytes.data,
+         &executive_devicedb_result,"DQA0",4u,&mount_device)!=PORT_V37_IOC_OK||
+       mount_device.ucb!=executive_devicedb_result.ucb[0]||
+       !mount_device.driver_bound)
+        for(;;)__asm__ volatile("pause":::"memory");
+    const uint8_t *mount_ucb=(const uint8_t *)(uintptr_t)mount_device.ucb;
+    const uint32_t mount_chars=port_v37_read32(mount_ucb+PORT_V37_UCB_DEVCHAR);
+    const uint32_t mount_status=port_v37_read32(mount_ucb+PORT_V37_UCB_STATUS);
+    if(!(mount_chars&PORT_V37_UCB_DEV_FOD)||
+       !(mount_status&PORT_V37_UCB_ONLINE)||
+       (mount_chars&(1u<<19)))
         for(;;)__asm__ volatile("pause":::"memory");
     struct port_f11_home home_info;
     struct executive_postpub_f11_context mount_disk={
@@ -2722,6 +2739,12 @@ uint32_t port_sys_executive_entry(const struct port_sys_exec_start *p){
            executive_dqddt_io.io_function!=PORT_DQ_READPBLK||
            executive_dqddt_io.ucb_media!=0u)
             return PORT_SYS_EXEC_BAD_PARAMETERS;
+        /* The DQA0 UCB becomes available only after its native DDT has
+         * completed an actual physical read through IRQ14. */
+        uint8_t *online_ucb=executive_devicedb_bytes.data+PORT_V37_UCB_BOOT_OFF;
+        port_v37_write16(online_ucb+PORT_V37_UCB_STATUS,
+            (uint16_t)(port_v37_read16(online_ucb+PORT_V37_UCB_STATUS)|
+                       PORT_V37_UCB_ONLINE));
         executive_dq_crb_read_ready=1u;
         p->result->dq_crb=&executive_dq_crb;
         p->result->dq_ddt_bootread=&executive_dqddt_io;
@@ -2758,6 +2781,15 @@ uint32_t port_sys_executive_entry(const struct port_sys_exec_start *p){
             p->result->signature=PORT_SYS_EXEC_DQ_DDT_PUBLISH_TAG;
             return PORT_SYS_EXEC_NORMAL;
         }
+        /* IOC$INITDRV publishes the source DPT_STORE characteristics to
+         * the live DQA0 UCB once the native DDT is bound. */
+        if(port_relocdrv_dq_check(&executive_relocdrv_dq)!=
+           PORT_RELOCDRV_OK)
+            return PORT_SYS_EXEC_BAD_PARAMETERS;
+        port_v37_write32(executive_devicedb_bytes.data+
+           PORT_V37_UCB_BOOT_OFF+PORT_V37_UCB_DEVCHAR,
+           port_relocdrv_read32(executive_relocdrv_dq.ucb+
+                                PORT_V37_UCB_DEVCHAR));
         struct port_v37_ioc_result found={0};
         p->result->dqa_ioc_status=port_v37_ioc_searchdev(executive_devicedb_bytes.data,
              sizeof executive_devicedb_bytes.data,
