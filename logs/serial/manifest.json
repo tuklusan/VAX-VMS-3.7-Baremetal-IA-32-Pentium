@@ -7426,6 +7426,33 @@
       "path": "logs/serial/qemu-m217-run-local-20261206T141708859552Z.log",
       "bytes": 7270,
       "sha256": "e3a4b681687ce9ff84587aa2123cf4c5919732c7fc7572f72608643683740ee6"
+    },
+    {
+      "milestone": "M217",
+      "run_id": "local-20261206T141925553357Z",
+      "run_url": "",
+      "test_result": "harness-pass",
+      "path": "logs/serial/qemu-m217-run-local-20261206T141925553357Z.log",
+      "bytes": 7297,
+      "sha256": "3a97e2b97207782b05ee74dd2e73c9f50fbd20c759d4b5ac129fd81192b4b458"
+    },
+    {
+      "milestone": "M217",
+      "run_id": "local-20261206T142026099822Z",
+      "run_url": "",
+      "test_result": "harness-pass",
+      "path": "logs/serial/qemu-m217-run-local-20261206T142026099822Z.log",
+      "bytes": 7291,
+      "sha256": "fa697f9202da5aaa8ca3fa1c7fb2a2e9029ebb69005f7e8267efed43cffb2e59"
+    },
+    {
+      "milestone": "M217",
+      "run_id": "local-20261206T142029533496Z",
+      "run_url": "",
+      "test_result": "harness-pass",
+      "path": "logs/serial/qemu-m217-run-local-20261206T142029533496Z.log",
+      "bytes": 7291,
+      "sha256": "fa697f9202da5aaa8ca3fa1c7fb2a2e9029ebb69005f7e8267efed43cffb2e59"
     }
   ]
 }

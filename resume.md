@@ -2946,3 +2946,9 @@ Linked the existing source-derived SYSMOU MOUNT_SYSTEM module into resident SYS.
 Moved the INILOA image start from 0x380000 to 0x390000 and raised the SYS.EXE upper bound to the same page-aligned address. SYSLOA386 remains at 0x3e0000. This gives the resident executive 64 KiB more room without overlapping either auxiliary image. The native linker, ELF loader bounds, resident auxiliary-image verification and host fixture now agree. Corrected a host ELF test pointer expression so its ASan/UBSan run no longer constructs an out-of-bounds intermediate pointer.
 
 Verification: isolated i686-elf GCC 16 `make all` PASS; Pentium II QEMU default and extension-second boots PASS; real disk `dqauxcheck` PASS; host SYSBOOT ELF test PASS with ASan/UBSan and leak checking disabled because the macOS sanitizer runtime does not support leak detection. The source-ordered live MOUNT_SYSTEM home-block read remains the next integration step.
+
+## M501 — Scheduled SYSINIT reads system home block, 6 December 2026
+
+After the retained ACP FH2 read, scheduled SYSINIT now reads DQA0 LBN 1 through the published IOC/DDT/IRQ14 path, validates the ODS-2 home block checksum and fields, and retains the block and Files-11 level-2 mount options in its resident mount state. The `MOUNT_SYSTEM` volume/ACP callbacks and public channel still remain to be wired; a successful mount is not claimed.
+
+The expanded native image grew enough to move the synthetic extension FH2 again. The QEMU fixture now resolves FID 14's LBN from the real INDEXF.SYS retrieval map instead of a fixed LBN. Isolated strict GCC 16 `make all` and Pentium II QEMU default, extension-second and highest-version boots PASS. The runner checks the observed home-block marker. Raw serial captures are retained; source coverage remains partial/missing for the unported mount path.

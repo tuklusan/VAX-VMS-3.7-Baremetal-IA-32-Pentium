@@ -1,6 +1,7 @@
 #include "vms_sys_executive_entry.h"
 #include "vms_sysinit_image.h"
 #include "vms_sysmount.h"
+#include "vms_boot_files11.h"
 #define PORT_SYS_EXEC_CONTEXT_STACK_BYTES 4096u
 #define PORT_SYS_EXEC_SYSINIT_STACK_BYTES 8192u
 #include "vms_exe_sched.h"
@@ -1030,8 +1031,20 @@ static void executive_sysinit_start(void *argument){
     if(system_mount.device_count!=1u||system_mount.label_count!=1u||
        !(system_mount.mount_options&((uint64_t)1u<<PORT_MOUNT_OPT_SYSTEM)))
         for(;;)__asm__ volatile("pause":::"memory");
+    struct port_f11_home home_info;
+    struct executive_postpub_f11_context mount_disk={
+        &executive_sysinit_disk_settings,0u};
+    if(executive_postpub_f11_sector(&mount_disk,1u,system_mount.home_block)!=
+           PORT_DQ_DIR_OK||
+       port_f11_home_read(system_mount.home_block,512u,1u,&home_info)!=
+           PORT_F11_HOME_OK)
+        for(;;)__asm__ volatile("pause":::"memory");
+    system_mount.home_block_lbn=1u;
+    system_mount.level2=1u;
+    system_mount.mount_options|=(uint64_t)1u<<PORT_MOUNT_OPT_IS_FILES11;
+    system_mount.mount_options|=(uint64_t)1u<<PORT_MOUNT_OPT_IS_FILES11B;
     if(executive_vms_process_message)
-        executive_vms_process_message("SYSINIT: MOUNT_SYSTEM options initialized; F11ACP startup pending.");
+        executive_vms_process_message("SYSINIT: MOUNT_SYSTEM read and validated DQA0 ODS-2 home block; F11ACP startup pending.");
     if(executive_vms_process_message)
         executive_vms_process_message("SYSINIT: bootstrap file lookup and retrieval maps completed; file initialization pending.");
     const uint32_t wait=executive_vms_address(0,

@@ -67,14 +67,55 @@ def add_sysinit_alias_fixture(path,multivbn=False):
         image.seek(block_lbn*512)
         image.write(block)
 
+def extension_fh2_lbn(path):
+    with path.open('rb') as image:
+        image.seek(512)
+        home=image.read(512)
+        cluster=struct.unpack_from('<H',home,14)[0]
+        bitmap_lbn=struct.unpack_from('<I',home,24)[0]
+        bitmap_blocks=struct.unpack_from('<H',home,32)[0]
+        image.seek((bitmap_lbn+bitmap_blocks)*512)
+        index_header=image.read(512)
+    if len(index_header)!=512 or index_header[7]!=2 or not cluster:
+        raise ValueError('invalid INDEXF header for extension fixture')
+    pointer=index_header[1]*2
+    end=pointer+index_header[58]*2
+    vbn=bitmap_blocks+4*cluster+14
+    covered=0
+    while pointer<end:
+        word=struct.unpack_from('<H',index_header,pointer)[0]
+        kind=word>>14
+        if kind==1:
+            count=(word&0xff)+1
+            first=((word>>8)&0x3f)<<16|struct.unpack_from('<H',index_header,pointer+2)[0]
+            size=4
+        elif kind==2:
+            count=(word&0x3fff)+1
+            first=struct.unpack_from('<I',index_header,pointer+2)[0]
+            size=6
+        elif kind==3:
+            count=(((word&0x3fff)<<16)|struct.unpack_from('<H',index_header,pointer+2)[0])+1
+            first=struct.unpack_from('<I',index_header,pointer+4)[0]
+            size=8
+        else:
+            raise ValueError('unsupported INDEXF retrieval pointer')
+        if pointer+size>end:
+            raise ValueError('truncated INDEXF retrieval pointer')
+        if covered<vbn<=covered+count:
+            return first+vbn-covered-1
+        covered+=count
+        pointer+=size
+    raise ValueError('extension FH2 lies beyond INDEXF extents')
+
 def add_sysexe_extension_fixture(path):
     # VBN 1 keeps the boot files and SYSINIT aliases. The empty VBN 2 is
     # reached through an FH2 extension when SYSBOOT searches for PARAMS.DAT.
     add_sysinit_alias_fixture(path, False)
+    extension_lbn=extension_fh2_lbn(path)
     with path.open('r+b') as image:
         image.seek(22*512)
         primary=bytearray(image.read(512))
-        image.seek(476*512)
+        image.seek(extension_lbn*512)
         if any(image.read(512)):
             raise ValueError('fixture extension FID is already allocated')
         image.seek(12*512)
@@ -99,7 +140,7 @@ def add_sysexe_extension_fixture(path):
         for header in (primary,extra):
             struct.pack_into('<H',header,510,sum(struct.unpack_from('<255H',header))&0xffff)
         image.seek(22*512);image.write(primary)
-        image.seek(476*512);image.write(extra)
+        image.seek(extension_lbn*512);image.write(extra)
         index[13//8] |= 1 << (13%8)
         image.seek(12*512);image.write(index)
         bitmap[bit//8] &= ~(1 << (bit%8))
@@ -296,7 +337,7 @@ def main():
         b'SYSINIT: SWAPFILE.SYS bootstrap lookup '+(b'found.' if sysinit_fixture else b'missing.'),
         b'SYSINIT: RMS.EXE bootstrap lookup '+(b'found.' if sysinit_fixture else b'missing.'),
         b'SYSINIT: retained Files-11 ACP context read SYS.EXE FH2 through DQA0.',
-        b'SYSINIT: MOUNT_SYSTEM options initialized; F11ACP startup pending.',
+        b'SYSINIT: MOUNT_SYSTEM read and validated DQA0 ODS-2 home block; F11ACP startup pending.',
         b'SYSINIT: bootstrap file lookup and retrieval maps completed; file initialization pending.',
         b'SCH$WAITK blocked the active process; SCH$SCHED selected NULL.']
     interleaved=[
